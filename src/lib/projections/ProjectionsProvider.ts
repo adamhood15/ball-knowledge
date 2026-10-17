@@ -16,14 +16,15 @@ export interface ProjectedStatLine {
   rec_td: number;
 }
 
-export interface PlayerSeasonProjection {
+export interface WeeklyPlayerProjection {
   externalPlayerId: string;
   name: string;
   /** Canonical position naming (QB/RB/WR/TE/K/DEF), not the provider's own position code. */
   position: string;
   nflTeam: string | null;
   season: string;
-  /** Full projected regular-season stat totals (see TOTAL_REGULAR_SEASON_GAMES in the risk stage). */
+  week: number;
+  /** This one week's projected stat line (not a season total). */
   statLine: ProjectedStatLine;
   injuryRisk: InjuryRiskLevel;
   /** Heuristic uncertainty band in [0, 1] — not real statistical variance. The provider's
@@ -32,5 +33,7 @@ export interface PlayerSeasonProjection {
 }
 
 export interface ProjectionsProvider {
-  getSeasonProjections(season: string): Promise<PlayerSeasonProjection[]>;
+  /** Every fantasy-relevant player's projection for one specific week (not a season total) —
+   * the risk stage sums real remaining weeks rather than approximating from a season average. */
+  getWeeklyProjections(season: string, week: number): Promise<WeeklyPlayerProjection[]>;
 }

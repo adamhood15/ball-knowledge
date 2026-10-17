@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LeaguesIcon } from "@/components/icons/LeaguesIcon";
+import { LeagueSwitcher } from "@/components/layout/LeagueSwitcher";
 import { TradeIcon } from "@/components/icons/TradeIcon";
 import { AccountIcon } from "@/components/icons/AccountIcon";
 
@@ -11,21 +11,11 @@ const TRADE_HREF = "/trade/new";
 export function BottomNavBar() {
   const pathname = usePathname();
 
-  const isLeaguesActive = pathname === "/dashboard" || pathname.startsWith("/leagues");
   const isAccountActive = pathname.startsWith("/account");
 
   return (
     <nav className="sticky bottom-0 z-10 flex items-stretch justify-between border-t border-card-border/40 bg-background px-2 pb-[env(safe-area-inset-bottom)]">
-      <Link
-        href="/dashboard"
-        data-testid="nav-leagues"
-        className={`flex flex-1 flex-col items-center justify-center gap-1 py-2 text-xs ${
-          isLeaguesActive ? "text-secondary-accent" : "text-muted-text"
-        }`}
-      >
-        <LeaguesIcon className="h-6 w-6" />
-        Leagues
-      </Link>
+      <LeagueSwitcher />
 
       <div className="relative flex flex-1 items-center justify-center">
         {/* Apex-down triangle, matching the shape the logo itself sits inside: a cyan

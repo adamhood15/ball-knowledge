@@ -1,29 +1,25 @@
 import type { InjuryRiskLevel, ProjectedStatLine } from "@/lib/projections/ProjectionsProvider";
 import { computeLeagueAdjustedPoints } from "@/lib/valuation/computeLeagueAdjustedPoints";
-import { computeUsableGamesRemaining, TOTAL_REGULAR_SEASON_GAMES } from "@/lib/valuation/computeUsableGamesRemaining";
 import { injuryRiskMultiplier } from "@/lib/valuation/injuryRiskMultiplier";
 
-// Stage 3 (Phase 3, roadmap.md section 5): given a player and a league, returns a single
-// league-adjusted, risk-adjusted rest-of-season projected value — composing Stage 2's scoring
-// adjustment with the games-remaining and injury-discount pieces of Stage 3.
+// Stage 3 (Phase 3, roadmap.md section 5): sums this player's real projection for each remaining
+// usable week (the caller has already excluded their bye week — see getRemainingWeekNumbers)
+// into a single league-adjusted, risk-adjusted rest-of-season value.
 export function getPlayerProjectedValue({
-  statLine,
+  weeklyStatLines,
   scoringSettings,
   position,
-  currentWeek,
-  byeWeek,
   injuryRisk,
 }: {
-  statLine: ProjectedStatLine;
+  weeklyStatLines: ProjectedStatLine[];
   scoringSettings: Record<string, number>;
   position: string;
-  currentWeek: number;
-  byeWeek: number | null;
   injuryRisk: InjuryRiskLevel;
 }): number {
-  const fullSeasonPoints = computeLeagueAdjustedPoints(statLine, scoringSettings, position);
-  const pointsPerGame = fullSeasonPoints / TOTAL_REGULAR_SEASON_GAMES;
-  const usableGamesRemaining = computeUsableGamesRemaining({ currentWeek, byeWeek });
+  const totalPoints = weeklyStatLines.reduce(
+    (sum, statLine) => sum + computeLeagueAdjustedPoints(statLine, scoringSettings, position),
+    0,
+  );
 
-  return pointsPerGame * usableGamesRemaining * injuryRiskMultiplier(injuryRisk);
+  return totalPoints * injuryRiskMultiplier(injuryRisk);
 }

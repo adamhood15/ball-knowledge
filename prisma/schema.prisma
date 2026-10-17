@@ -62,12 +62,6 @@ enum LeagueMode {
   DYNASTY
 }
 
-enum InviteStatus {
-  PENDING
-  CLAIMED
-  EXPIRED
-}
-
 model User {
   id            String    @id @default(cuid())
   name          String?
@@ -97,9 +91,8 @@ model League {
   rosterConstruction Json?
   createdByUserId    String
 
-  createdBy User          @relation("LeagueCommissioner", fields: [createdByUserId], references: [id])
+  createdBy User   @relation("LeagueCommissioner", fields: [createdByUserId], references: [id])
   teams     Team[]
-  invites   LeagueInvite[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -134,7 +127,7 @@ model Team {
   ownerId        String?
   externalTeamId String?
   // Snapshot of the platform-reported owner/team name, refreshed on every sync.
-  // Shown in the UI before Phase 2's invite/claim flow links a real User to ownerId.
+  // Shown in the UI before a real User is linked to ownerId.
   platformDisplayName String?
   platformTeamName    String?
   platformAvatarUrl   String?
@@ -149,34 +142,14 @@ model Team {
   // Null for a manually-entered league, which has no platform-reported waiver order.
   waiverPosition  Int?
 
-  league  League         @relation(fields: [leagueId], references: [id], onDelete: Cascade)
-  owner   User?          @relation(fields: [ownerId], references: [id])
+  league  League   @relation(fields: [leagueId], references: [id], onDelete: Cascade)
+  owner   User?    @relation(fields: [ownerId], references: [id])
   rosters Roster[]
-  invites LeagueInvite[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@unique([leagueId, externalTeamId])
-}
-
-// A commissioner-issued invitation for a specific person (by email) to claim a specific,
-// currently-unclaimed Team in their league. One team can only be claimed once — a second
-// invite for an already-claimed team should not be created (enforced in the action, not here,
-// since "unclaimed" depends on Team.ownerId at the moment of sending, not a schema constraint).
-model LeagueInvite {
-  id           String       @id @default(cuid())
-  leagueId     String
-  teamId       String
-  invitedEmail String
-  token        String       @unique
-  status       InviteStatus @default(PENDING)
-
-  league League @relation(fields: [leagueId], references: [id], onDelete: Cascade)
-  team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
-
-  createdAt   DateTime  @default(now())
-  respondedAt DateTime?
 }
 
 model Roster {

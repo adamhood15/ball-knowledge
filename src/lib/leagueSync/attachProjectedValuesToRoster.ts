@@ -1,15 +1,21 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { TeamRosterPlayer } from "@/components/leagues/TeamRosterCard";
-import { FantasyProsProvider } from "@/lib/projections/fantasypros/FantasyProsProvider";
+import { createSleeperPlayerProjectionsLookup } from "@/lib/projections/CachedPlayerProjectionsLookup";
 import { getCurrentNflSeason, getCurrentNflWeek } from "@/lib/providers/league/sleeper/sleeperUserLookup";
 import { getRosterProjectedValues } from "@/lib/valuation/getRosterProjectedValues";
 
 /**
- * Fetches real FantasyPros-derived projected values for one specific roster's players, on
- * demand, when that roster's page is opened — not pre-computed or cached for the whole league.
- * Never lets a projections-fetch failure break the roster page itself: on any error (or if the
- * API key isn't configured), players simply keep the `projectedValue: null` they already have
- * from getTeamRosterView, same as if no projection had been found for them.
+ * Fetches real Sleeper-derived projected values for one specific roster's players, on demand,
+ * when that roster's page is opened — not pre-computed for the whole league. Never lets a
+ * projections-fetch failure break the roster page itself: on any error, players simply keep the
+ * `projectedValue: null` they already have from getTeamRosterView, same as if no projection had
+ * been found for them.
+ *
+ * Uses Sleeper's undocumented weekly projections endpoint rather than FantasyPros: it's free, has
+ * no per-position player cap, and covers every real remaining week rather than one season total.
+ * It's licensed for non-commercial use only and could change without notice since it isn't part
+ * of Sleeper's official API — worth revisiting (a commercial license from Sleeper, or an upgraded
+ * paid provider) before this app leaves non-commercial use.
  */
 export async function attachProjectedValuesToRoster({
   leagueId,
@@ -20,26 +26,24 @@ export async function attachProjectedValuesToRoster({
   prisma: Pick<PrismaClient, "league">;
   players: TeamRosterPlayer[];
 }): Promise<TeamRosterPlayer[]> {
-  const apiKey = process.env.FANTASYPROS_API_KEY;
-  if (!apiKey) return players;
-
   try {
     const league = await prisma.league.findUniqueOrThrow({ where: { id: leagueId } });
     const scoringSettings = (league.scoringSettings as Record<string, number> | null) ?? {};
 
     const [currentWeek, season] = await Promise.all([getCurrentNflWeek(), getCurrentNflSeason()]);
 
+    const projectionsLookup = createSleeperPlayerProjectionsLookup();
+
     const projectedValueByCanonicalId = await getRosterProjectedValues({
       players: players.map((player) => ({
         canonicalPlayerId: player.canonicalPlayerId,
-        name: player.name,
         position: player.position,
         byeWeek: player.byeWeek,
       })),
       scoringSettings,
       currentWeek,
       season,
-      projectionsProvider: new FantasyProsProvider(apiKey),
+      projectionsLookup,
     });
 
     return players.map((player) => ({

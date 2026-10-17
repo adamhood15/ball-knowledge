@@ -13,6 +13,34 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
   ]),
+  // SleeperProjectionsProvider returns every player in the league for one week. A roster only
+  // ever needs ~15-20 of them, so anything outside the caching layer that imports it directly
+  // risks re-fetching (or re-caching) the whole league just to resolve a handful of players —
+  // which once made every roster-page navigation take ~11 seconds (see CachedPlayerProjectionsLookup).
+  // Only the cache wrapper and the provider's own test are allowed to touch it directly; every
+  // other call site should depend on createSleeperPlayerProjectionsLookup()/PlayerProjectionsLookup.
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [
+      "src/lib/projections/CachedPlayerProjectionsLookup.ts",
+      "src/lib/projections/sleeper/SleeperProjectionsProvider.test.ts",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@/lib/projections/sleeper/SleeperProjectionsProvider",
+              importNames: ["SleeperProjectionsProvider"],
+              message:
+                "SleeperProjectionsProvider returns the whole league's projections for a week, uncached. Use createSleeperPlayerProjectionsLookup() from @/lib/projections/CachedPlayerProjectionsLookup instead, which caches per-player.",
+            },
+          ],
+        },
+      ],
+    },
+  },
 ]);
 
 export default eslintConfig;

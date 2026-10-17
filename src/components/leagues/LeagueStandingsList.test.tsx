@@ -1,6 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { LeagueStandingsList } from "@/components/leagues/LeagueStandingsList";
 
 const team = (overrides: Partial<Parameters<typeof LeagueStandingsList>[0]["teams"][number]>) => ({
@@ -13,8 +12,6 @@ const team = (overrides: Partial<Parameters<typeof LeagueStandingsList>[0]["team
   pointsFor: 0,
   pointsAgainst: 0,
   waiverPosition: null,
-  isClaimed: true,
-  pendingInviteEmail: null,
   ...overrides,
 });
 
@@ -109,79 +106,5 @@ describe("LeagueStandingsList", () => {
     const row = screen.getByTestId("standings-row");
     expect(row).not.toHaveTextContent("1200.00");
     expect(row).toHaveTextContent("1200");
-  });
-
-  describe("invite management", () => {
-    it("does not show an invite affordance when the viewer can't manage invites", () => {
-      render(
-        <LeagueStandingsList
-          leagueId="league-1"
-          teams={[team({ isClaimed: false })]}
-          canManageInvites={false}
-          sendInviteAction={vi.fn()}
-        />,
-      );
-
-      expect(screen.queryByText(/invite someone/i)).not.toBeInTheDocument();
-    });
-
-    it("does not show an invite affordance for an already-claimed team", () => {
-      render(
-        <LeagueStandingsList
-          leagueId="league-1"
-          teams={[team({ isClaimed: true })]}
-          canManageInvites
-          sendInviteAction={vi.fn()}
-        />,
-      );
-
-      expect(screen.queryByText(/invite someone/i)).not.toBeInTheDocument();
-    });
-
-    it("shows an invite affordance for an unclaimed team when the commissioner is viewing", () => {
-      render(
-        <LeagueStandingsList
-          leagueId="league-1"
-          teams={[team({ isClaimed: false })]}
-          canManageInvites
-          sendInviteAction={vi.fn()}
-        />,
-      );
-
-      expect(screen.getByText(/invite someone/i)).toBeInTheDocument();
-    });
-
-    it("shows the pending invite's email instead of the invite prompt once one has been sent", () => {
-      render(
-        <LeagueStandingsList
-          leagueId="league-1"
-          teams={[team({ isClaimed: false, pendingInviteEmail: "teammate@example.com" })]}
-          canManageInvites
-          sendInviteAction={vi.fn()}
-        />,
-      );
-
-      expect(screen.getByText(/teammate@example.com/i)).toBeInTheDocument();
-      expect(screen.queryByText(/invite someone/i)).not.toBeInTheDocument();
-    });
-
-    it("sends the invite with the entered email when the form is submitted", async () => {
-      const sendInviteActionMock = vi.fn().mockResolvedValue(undefined);
-      const user = userEvent.setup();
-      render(
-        <LeagueStandingsList
-          leagueId="league-1"
-          teams={[team({ teamId: "42", isClaimed: false })]}
-          canManageInvites
-          sendInviteAction={sendInviteActionMock}
-        />,
-      );
-
-      await user.click(screen.getByText(/invite someone/i));
-      await user.type(screen.getByPlaceholderText(/teammate@example.com/i), "friend@example.com");
-      await user.click(screen.getByRole("button", { name: /send/i }));
-
-      expect(sendInviteActionMock).toHaveBeenCalledWith("42", "friend@example.com");
-    });
   });
 });

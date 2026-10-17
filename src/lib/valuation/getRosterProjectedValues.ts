@@ -1,10 +1,10 @@
-import type { ProjectionsProvider } from "@/lib/projections/ProjectionsProvider";
-import { normalizePlayerName } from "@/lib/trade/normalizePlayerName";
+import type { InjuryRiskLevel, ProjectedStatLine, WeeklyPlayerProjection } from "@/lib/projections/ProjectionsProvider";
+import type { PlayerProjectionsLookup } from "@/lib/projections/PlayerProjectionsLookup";
 import { getPlayerProjectedValue } from "@/lib/valuation/getPlayerProjectedValue";
+import { getRemainingWeekNumbers } from "@/lib/valuation/getRemainingWeekNumbers";
 
 export interface RosterPlayerForValuation {
   canonicalPlayerId: string;
-  name: string | null;
   position: string | null;
   byeWeek: number | null;
 }
@@ -14,43 +14,68 @@ export interface RosterPlayerForValuation {
  * call rather than pre-computed for the whole league — this is meant to be called from a roster
  * page's server component, on demand, when a user actually opens that roster.
  *
- * FantasyPros' free tier only samples the top ~10 players per position league-wide (see
- * FantasyProsProvider.ts), so most roster players won't have a match yet — those are simply
- * omitted from the returned map rather than erroring; the caller treats "missing" as "no
- * projection available."
+ * Each distinct remaining week is requested at most once (not once per player), and each request
+ * asks for only the specific players who still have that week ahead of them (excluding anyone
+ * already on their bye) — the projectionsLookup is expected to resolve that cheaply regardless of
+ * how many other players exist league-wide (see CachedPlayerProjectionsLookup).
  */
 export async function getRosterProjectedValues({
   players,
   scoringSettings,
   currentWeek,
   season,
-  projectionsProvider,
+  projectionsLookup,
 }: {
   players: RosterPlayerForValuation[];
   scoringSettings: Record<string, number>;
   currentWeek: number;
   season: string;
-  projectionsProvider: ProjectionsProvider;
+  projectionsLookup: PlayerProjectionsLookup;
 }): Promise<Map<string, number>> {
-  const projections = await projectionsProvider.getSeasonProjections(season);
-  const projectionByNormalizedName = new Map(
-    projections.map((projection) => [normalizePlayerName(projection.name), projection]),
+  const remainingWeeksByCanonicalId = new Map<string, number[]>();
+  const playerIdsNeededByWeek = new Map<number, Set<string>>();
+  for (const player of players) {
+    const remainingWeeks = getRemainingWeekNumbers({ currentWeek, byeWeek: player.byeWeek });
+    remainingWeeksByCanonicalId.set(player.canonicalPlayerId, remainingWeeks);
+    for (const week of remainingWeeks) {
+      if (!playerIdsNeededByWeek.has(week)) playerIdsNeededByWeek.set(week, new Set());
+      playerIdsNeededByWeek.get(week)!.add(player.canonicalPlayerId);
+    }
+  }
+
+  const projectionByPlayerIdForWeek = new Map<number, Map<string, WeeklyPlayerProjection>>();
+  await Promise.all(
+    [...playerIdsNeededByWeek.entries()].map(async ([week, playerIds]) => {
+      const projections = await projectionsLookup.getProjectionsForPlayers(season, week, [...playerIds]);
+      projectionByPlayerIdForWeek.set(
+        week,
+        new Map(projections.map((projection) => [projection.externalPlayerId, projection])),
+      );
+    }),
   );
 
   const projectedValueByCanonicalId = new Map<string, number>();
-
   for (const player of players) {
-    if (!player.name) continue;
-    const projection = projectionByNormalizedName.get(normalizePlayerName(player.name));
-    if (!projection) continue;
+    const remainingWeeks = remainingWeeksByCanonicalId.get(player.canonicalPlayerId)!;
+    const weeklyStatLines: ProjectedStatLine[] = [];
+    let latestInjuryRisk: InjuryRiskLevel = "HEALTHY";
+    let projectedPosition: string | undefined;
+
+    for (const week of remainingWeeks) {
+      const projection = projectionByPlayerIdForWeek.get(week)?.get(player.canonicalPlayerId);
+      if (!projection) continue;
+      weeklyStatLines.push(projection.statLine);
+      latestInjuryRisk = projection.injuryRisk;
+      projectedPosition = projection.position;
+    }
+
+    if (weeklyStatLines.length === 0) continue;
 
     const value = getPlayerProjectedValue({
-      statLine: projection.statLine,
+      weeklyStatLines,
       scoringSettings,
-      position: player.position ?? projection.position,
-      currentWeek,
-      byeWeek: player.byeWeek,
-      injuryRisk: projection.injuryRisk,
+      position: player.position ?? projectedPosition!,
+      injuryRisk: latestInjuryRisk,
     });
     projectedValueByCanonicalId.set(player.canonicalPlayerId, value);
   }

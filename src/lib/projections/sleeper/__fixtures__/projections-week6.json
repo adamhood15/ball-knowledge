@@ -1,0 +1,167 @@
+[
+  {
+    "status": null,
+    "stats": {
+      "pass_yd": 250.5,
+      "pass_td": 1.8,
+      "pass_int": 0.6,
+      "rush_yd": 20.1,
+      "rush_td": 0.2,
+      "fum_lost": 0.1,
+      "rec": 0,
+      "rec_yd": 0,
+      "rec_td": 0,
+      "pts_ppr": 18.2
+    },
+    "category": "proj",
+    "week": 6,
+    "season": "2026",
+    "season_type": "regular",
+    "sport": "nfl",
+    "player_id": "4046",
+    "player": {
+      "fantasy_positions": ["QB"],
+      "first_name": "Test",
+      "last_name": "Quarterback",
+      "injury_status": null,
+      "position": "QB",
+      "team": "BUF"
+    },
+    "team": "BUF",
+    "company": "rotowire"
+  },
+  {
+    "status": null,
+    "stats": {
+      "pass_yd": 0,
+      "pass_td": 0,
+      "pass_int": 0,
+      "rush_yd": 68.4,
+      "rush_td": 0.6,
+      "fum_lost": 0.1,
+      "rec": 2.1,
+      "rec_yd": 15.3,
+      "rec_td": 0.1,
+      "pts_ppr": 14.5
+    },
+    "category": "proj",
+    "week": 6,
+    "season": "2026",
+    "season_type": "regular",
+    "sport": "nfl",
+    "player_id": "7564",
+    "player": {
+      "fantasy_positions": ["RB"],
+      "first_name": "Test",
+      "last_name": "RunningBack",
+      "injury_status": "Questionable",
+      "position": "RB",
+      "team": "SF"
+    },
+    "team": "SF",
+    "company": "rotowire"
+  },
+  {
+    "status": null,
+    "stats": {
+      "pass_yd": 0,
+      "pass_td": 0,
+      "pass_int": 0,
+      "rush_yd": 0,
+      "rush_td": 0,
+      "fum_lost": 0,
+      "rec": 5.4,
+      "rec_yd": 72.1,
+      "rec_td": 0.5,
+      "pts_ppr": 16.1
+    },
+    "category": "proj",
+    "week": 6,
+    "season": "2026",
+    "season_type": "regular",
+    "sport": "nfl",
+    "player_id": "9509",
+    "player": {
+      "fantasy_positions": ["WR"],
+      "first_name": "Test",
+      "last_name": "WideReceiver",
+      "injury_status": "IR",
+      "position": "WR",
+      "team": "MIA"
+    },
+    "team": "MIA",
+    "company": "rotowire"
+  },
+  {
+    "status": null,
+    "stats": {
+      "fga": 2.0,
+      "fgm": 1.7,
+      "pts_ppr": 7.5
+    },
+    "category": "proj",
+    "week": 6,
+    "season": "2026",
+    "season_type": "regular",
+    "sport": "nfl",
+    "player_id": "3200",
+    "player": {
+      "fantasy_positions": ["K"],
+      "first_name": "Test",
+      "last_name": "Kicker",
+      "injury_status": null,
+      "position": "K",
+      "team": "DAL"
+    },
+    "team": "DAL",
+    "company": "rotowire"
+  },
+  {
+    "status": null,
+    "stats": {
+      "sack": 2.1,
+      "int": 0.7,
+      "pts_allow": 18.2,
+      "pts_ppr": 8.1
+    },
+    "category": "proj",
+    "week": 6,
+    "season": "2026",
+    "season_type": "regular",
+    "sport": "nfl",
+    "player_id": "SEA",
+    "player": {
+      "fantasy_positions": ["DEF"],
+      "first_name": "Seattle",
+      "last_name": "Seahawks",
+      "injury_status": null,
+      "position": "DEF",
+      "team": "SEA"
+    },
+    "team": "SEA",
+    "company": "rotowire"
+  },
+  {
+    "status": null,
+    "stats": {
+      "idp_tkl_solo": 4.2,
+      "pts_ppr": 5.0
+    },
+    "category": "proj",
+    "week": 6,
+    "season": "2026",
+    "season_type": "regular",
+    "sport": "nfl",
+    "player_id": "6000",
+    "player": {
+      "fantasy_positions": ["LB"],
+      "first_name": "Test",
+      "last_name": "Linebacker",
+      "injury_status": null,
+      "position": "LB",
+      "team": "NYJ"
+    },
+    "team": "NYJ",
+    "company": "rotowire"
+  }
+]

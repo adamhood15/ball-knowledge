@@ -7,6 +7,9 @@ vi.mock("@/auth", () => ({ auth: authMock }));
 const backMock = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ back: backMock }) }));
 vi.mock("@/lib/auth/signOutAction", () => ({ signOutAction: vi.fn() }));
+vi.mock("@/lib/leagues/useSyncedLeagues", () => ({
+  useSyncedLeagues: () => ({ leagues: [], currentLeagueId: undefined, pathname: "/dashboard" }),
+}));
 
 const { AppHeader } = await import("@/components/layout/AppHeader");
 

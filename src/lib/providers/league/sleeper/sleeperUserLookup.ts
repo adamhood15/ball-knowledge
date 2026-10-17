@@ -57,7 +57,7 @@ export async function getCurrentNflSeason({ fetchImpl = fetch }: { fetchImpl?: F
   return state.league_season;
 }
 
-/** Sleeper reports week 0 during the off-season — computeUsableGamesRemaining already treats
+/** Sleeper reports week 0 during the off-season — getRemainingWeekNumbers already treats
  * that as "full season ahead," so no special-casing is needed here. */
 export async function getCurrentNflWeek({ fetchImpl = fetch }: { fetchImpl?: FetchImpl } = {}): Promise<number> {
   const response = await fetchImpl(`${SLEEPER_API_BASE_URL}/state/nfl`);

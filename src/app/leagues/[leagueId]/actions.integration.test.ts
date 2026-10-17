@@ -9,7 +9,7 @@ vi.mock("@/auth", () => ({ auth: authMock }));
 vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 vi.mock("next/cache", () => ({ revalidatePath: revalidatePathMock }));
 
-const { claimTeamAction, updateScoringSettingsAction, updateRosterConstructionAction, deleteLeagueAction, sendLeagueInviteAction } =
+const { claimTeamAction, updateScoringSettingsAction, updateRosterConstructionAction, deleteLeagueAction } =
   await import("@/app/leagues/[leagueId]/actions");
 
 describe("claimTeamAction (Prisma integration)", () => {
@@ -260,82 +260,5 @@ describe("deleteLeagueAction (Prisma integration)", () => {
     await expect(deleteLeagueAction(league.id)).rejects.toThrow();
 
     await prisma.league.delete({ where: { id: league.id } });
-  });
-});
-
-describe("sendLeagueInviteAction (Prisma integration)", () => {
-  const testRunId = `test-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  const commissionerEmail = `${testRunId}-commissioner@example.com`;
-  const otherUserEmail = `${testRunId}-other@example.com`;
-  let commissionerId: string;
-  let otherUserId: string;
-  let leagueId: string;
-  let unclaimedTeamId: string;
-  let claimedTeamId: string;
-
-  beforeAll(async () => {
-    const commissioner = await prisma.user.create({ data: { email: commissionerEmail } });
-    commissionerId = commissioner.id;
-    const otherUser = await prisma.user.create({ data: { email: otherUserEmail } });
-    otherUserId = otherUser.id;
-
-    const league = await prisma.league.create({
-      data: {
-        platform: "MANUAL",
-        name: "Invite Test League",
-        createdByUserId: commissionerId,
-      },
-    });
-    leagueId = league.id;
-    const unclaimedTeam = await prisma.team.create({ data: { leagueId, externalTeamId: "1" } });
-    unclaimedTeamId = unclaimedTeam.id;
-    const claimedTeam = await prisma.team.create({
-      data: { leagueId, externalTeamId: "2", ownerId: commissionerId },
-    });
-    claimedTeamId = claimedTeam.id;
-  });
-
-  beforeEach(() => {
-    authMock.mockReset();
-    redirectMock.mockReset();
-    revalidatePathMock.mockReset();
-  });
-
-  afterAll(async () => {
-    await prisma.league.deleteMany({ where: { id: leagueId } });
-    await prisma.user.deleteMany({ where: { email: { in: [commissionerEmail, otherUserEmail] } } });
-    await prisma.$disconnect();
-  });
-
-  it("redirects to sign-in when there is no signed-in user", async () => {
-    authMock.mockResolvedValue(null);
-
-    await sendLeagueInviteAction(leagueId, unclaimedTeamId, "teammate@example.com");
-
-    expect(redirectMock).toHaveBeenCalledWith("/sign-in");
-  });
-
-  it("does not allow a non-commissioner to send an invite", async () => {
-    authMock.mockResolvedValue({ user: { id: otherUserId } });
-
-    await expect(sendLeagueInviteAction(leagueId, unclaimedTeamId, "teammate@example.com")).rejects.toThrow();
-  });
-
-  it("creates a pending invite for an unclaimed team and revalidates the teams page", async () => {
-    authMock.mockResolvedValue({ user: { id: commissionerId } });
-
-    await sendLeagueInviteAction(leagueId, unclaimedTeamId, "teammate@example.com");
-
-    const invite = await prisma.leagueInvite.findFirstOrThrow({ where: { teamId: unclaimedTeamId } });
-    expect(invite.invitedEmail).toBe("teammate@example.com");
-    expect(invite.status).toBe("PENDING");
-    expect(invite.token).toBeTruthy();
-    expect(revalidatePathMock).toHaveBeenCalledWith(`/leagues/${leagueId}/teams`);
-  });
-
-  it("does not allow inviting for a team that's already claimed", async () => {
-    authMock.mockResolvedValue({ user: { id: commissionerId } });
-
-    await expect(sendLeagueInviteAction(leagueId, claimedTeamId, "teammate@example.com")).rejects.toThrow();
   });
 });

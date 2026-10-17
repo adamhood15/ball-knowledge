@@ -1,118 +1,125 @@
 import { describe, expect, it, vi } from "vitest";
 import { getRosterProjectedValues } from "@/lib/valuation/getRosterProjectedValues";
-import type { PlayerSeasonProjection, ProjectionsProvider } from "@/lib/projections/ProjectionsProvider";
+import type { PlayerProjectionsLookup } from "@/lib/projections/PlayerProjectionsLookup";
+import type { WeeklyPlayerProjection } from "@/lib/projections/ProjectionsProvider";
 
-function fakeProvider(projections: PlayerSeasonProjection[]): ProjectionsProvider {
-  return { getSeasonProjections: vi.fn(async () => projections) };
+function projectionFor(externalPlayerId: string, week: number): WeeklyPlayerProjection {
+  return {
+    externalPlayerId,
+    name: "Test Player",
+    position: "WR",
+    nflTeam: "LAR",
+    season: "2026",
+    week,
+    statLine: {
+      pass_yd: 0,
+      pass_td: 0,
+      pass_int: 0,
+      rush_yd: 0,
+      rush_td: 0,
+      fum_lost: 0,
+      rec: 5,
+      rec_yd: 60,
+      rec_td: 0.5,
+    },
+    injuryRisk: "HEALTHY",
+    variance: 0.25,
+  };
 }
 
-const wrProjection: PlayerSeasonProjection = {
-  externalPlayerId: "90201",
-  name: "Puka Nacua",
-  position: "WR",
-  nflTeam: "LAR",
-  season: "2026",
-  statLine: {
-    pass_yd: 0,
-    pass_td: 0,
-    pass_int: 0,
-    rush_yd: 0,
-    rush_td: 0,
-    fum_lost: 0,
-    rec: 100,
-    rec_yd: 1400,
-    rec_td: 8,
-  },
-  injuryRisk: "HEALTHY",
-  variance: 0.25,
-};
+function fakeLookup(
+  projectionsByIdAndWeek: Record<string, Record<number, WeeklyPlayerProjection>>,
+): PlayerProjectionsLookup & { getProjectionsForPlayers: ReturnType<typeof vi.fn> } {
+  const getProjectionsForPlayers = vi.fn(async (_season: string, week: number, externalPlayerIds: string[]) =>
+    externalPlayerIds
+      .map((id) => projectionsByIdAndWeek[id]?.[week])
+      .filter((projection): projection is WeeklyPlayerProjection => Boolean(projection)),
+  );
+  return { getProjectionsForPlayers };
+}
 
 const SCORING_SETTINGS: Record<string, number> = { rec: 1, rec_yd: 0.1, rec_td: 6 };
 
 describe("getRosterProjectedValues", () => {
-  it("returns a projected value for a roster player matched by normalized name", async () => {
+  it("returns a projected value for a roster player matched by canonicalPlayerId", async () => {
+    const lookup = fakeLookup({ "90201": { 5: projectionFor("90201", 5), 6: projectionFor("90201", 6) } });
+
     const values = await getRosterProjectedValues({
-      players: [{ canonicalPlayerId: "1", name: "Puka Nacua", position: "WR", byeWeek: null }],
-      scoringSettings: SCORING_SETTINGS,
-      currentWeek: 1,
-      season: "2026",
-      projectionsProvider: fakeProvider([wrProjection]),
-    });
-
-    expect(values.has("1")).toBe(true);
-    expect(values.get("1")).toBeGreaterThan(0);
-  });
-
-  it("matches names regardless of case/punctuation differences, same as the crosswalk convention", async () => {
-    const values = await getRosterProjectedValues({
-      players: [{ canonicalPlayerId: "1", name: "PUKA NACUA", position: "WR", byeWeek: null }],
-      scoringSettings: SCORING_SETTINGS,
-      currentWeek: 1,
-      season: "2026",
-      projectionsProvider: fakeProvider([wrProjection]),
-    });
-
-    expect(values.has("1")).toBe(true);
-  });
-
-  it("omits a roster player with no matching FantasyPros projection, rather than erroring", async () => {
-    const values = await getRosterProjectedValues({
-      players: [{ canonicalPlayerId: "1", name: "Someone Not In Sample", position: "RB", byeWeek: null }],
-      scoringSettings: SCORING_SETTINGS,
-      currentWeek: 1,
-      season: "2026",
-      projectionsProvider: fakeProvider([wrProjection]),
-    });
-
-    expect(values.has("1")).toBe(false);
-  });
-
-  it("skips a roster player with no crosswalked name at all", async () => {
-    const values = await getRosterProjectedValues({
-      players: [{ canonicalPlayerId: "1", name: null, position: null, byeWeek: null }],
-      scoringSettings: SCORING_SETTINGS,
-      currentWeek: 1,
-      season: "2026",
-      projectionsProvider: fakeProvider([wrProjection]),
-    });
-
-    expect(values.has("1")).toBe(false);
-  });
-
-  it("uses the roster player's own bye week (not anything from the projection) in the value calculation", async () => {
-    const valuesWithByeAhead = await getRosterProjectedValues({
-      players: [{ canonicalPlayerId: "1", name: "Puka Nacua", position: "WR", byeWeek: 9 }],
+      players: [{ canonicalPlayerId: "90201", position: "WR", byeWeek: null }],
       scoringSettings: SCORING_SETTINGS,
       currentWeek: 5,
       season: "2026",
-      projectionsProvider: fakeProvider([wrProjection]),
-    });
-    const valuesWithByePassed = await getRosterProjectedValues({
-      players: [{ canonicalPlayerId: "1", name: "Puka Nacua", position: "WR", byeWeek: 9 }],
-      scoringSettings: SCORING_SETTINGS,
-      currentWeek: 10,
-      season: "2026",
-      projectionsProvider: fakeProvider([wrProjection]),
+      projectionsLookup: lookup,
     });
 
-    // Fewer weeks remain by week 10, but the bye is already spent by then rather than still
-    // ahead — both real, non-zero values, and different from one another either way.
-    expect(valuesWithByeAhead.get("1")).not.toBe(valuesWithByePassed.get("1"));
+    expect(values.has("90201")).toBe(true);
+    expect(values.get("90201")).toBeGreaterThan(0);
   });
 
-  it("calls the provider only once even for a full roster of many players", async () => {
-    const provider = fakeProvider([wrProjection]);
-    await getRosterProjectedValues({
-      players: [
-        { canonicalPlayerId: "1", name: "Puka Nacua", position: "WR", byeWeek: null },
-        { canonicalPlayerId: "2", name: "Someone Else", position: "RB", byeWeek: null },
-      ],
+  it("sums real per-week stat lines rather than approximating from a single total", async () => {
+    const lookup = fakeLookup({ "1": { 17: projectionFor("1", 17), 18: projectionFor("1", 18) } });
+
+    const values = await getRosterProjectedValues({
+      players: [{ canonicalPlayerId: "1", position: "WR", byeWeek: null }],
       scoringSettings: SCORING_SETTINGS,
-      currentWeek: 1,
+      currentWeek: 17,
       season: "2026",
-      projectionsProvider: provider,
+      projectionsLookup: lookup,
     });
 
-    expect(provider.getSeasonProjections).toHaveBeenCalledTimes(1);
+    // Each week: 60*0.1 + 5*1 + 0.5*6 = 6 + 5 + 3 = 14. Two weeks = 28.
+    expect(values.get("1")).toBeCloseTo(28, 5);
+  });
+
+  it("omits a roster player with no matching projection in any remaining week, rather than erroring", async () => {
+    const lookup = fakeLookup({ "90201": { 5: projectionFor("90201", 5) } });
+
+    const values = await getRosterProjectedValues({
+      players: [{ canonicalPlayerId: "not-in-any-fixture", position: "RB", byeWeek: null }],
+      scoringSettings: SCORING_SETTINGS,
+      currentWeek: 5,
+      season: "2026",
+      projectionsLookup: lookup,
+    });
+
+    expect(values.has("not-in-any-fixture")).toBe(false);
+  });
+
+  it("excludes the player's own bye week from the sum", async () => {
+    const lookup = fakeLookup({ "1": { 9: projectionFor("1", 9), 10: projectionFor("1", 10) } });
+
+    const values = await getRosterProjectedValues({
+      players: [{ canonicalPlayerId: "1", position: "WR", byeWeek: 9 }],
+      scoringSettings: SCORING_SETTINGS,
+      currentWeek: 9,
+      season: "2026",
+      projectionsLookup: lookup,
+    });
+
+    // Week 9 is the bye — only week 10's points should count (14, per the per-week math above).
+    expect(values.get("1")).toBeCloseTo(14, 5);
+  });
+
+  it("calls the lookup once per distinct needed week, requesting only the players who need that week", async () => {
+    const lookup = fakeLookup({
+      "1": { 17: projectionFor("1", 17), 18: projectionFor("1", 18) },
+      "2": { 17: projectionFor("2", 17), 18: projectionFor("2", 18) },
+    });
+
+    await getRosterProjectedValues({
+      players: [
+        { canonicalPlayerId: "1", position: "WR", byeWeek: null },
+        { canonicalPlayerId: "2", position: "RB", byeWeek: 17 },
+      ],
+      scoringSettings: SCORING_SETTINGS,
+      currentWeek: 17,
+      season: "2026",
+      projectionsLookup: lookup,
+    });
+
+    expect(lookup.getProjectionsForPlayers).toHaveBeenCalledTimes(2);
+    const [week17Call] = lookup.getProjectionsForPlayers.mock.calls.filter((call) => call[1] === 17);
+    // Player "2" is on bye week 17, so only player "1" should be requested for that week.
+    expect(week17Call[2].sort()).toEqual(["1"]);
   });
 });
