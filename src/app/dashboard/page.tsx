@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
@@ -36,12 +35,6 @@ export default async function DashboardPage() {
         </ul>
       )}
       <SyncLeagueForm />
-      <Link
-        href="/leagues/new"
-        className="mx-auto text-sm text-secondary-accent hover:underline"
-      >
-        + Create a Custom League
-      </Link>
     </div>
   );
 }

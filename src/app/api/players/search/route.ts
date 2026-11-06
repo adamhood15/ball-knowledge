@@ -13,6 +13,6 @@ export async function GET(request: Request): Promise<Response> {
   const query = searchParams.get("q") ?? "";
   const leagueId = searchParams.get("leagueId") ?? undefined;
 
-  const results = await searchPlayers({ prisma, query, leagueId });
+  const results = await searchPlayers({ prisma, query, userId: session.user.id, leagueId });
   return NextResponse.json({ results });
 }

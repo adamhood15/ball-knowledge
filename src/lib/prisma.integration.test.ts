@@ -68,4 +68,26 @@ describe("Prisma schema — Phase 0 core entities", () => {
     await prisma.team.delete({ where: { id: team.id } });
     await prisma.league.delete({ where: { id: league.id } });
   });
+
+  it("rejects a second team claimed by the same owner in the same league", async () => {
+    const commissioner = await prisma.user.create({
+      data: { email: `second-team-${testUserEmail}`, name: "Second Team Test Commissioner" },
+    });
+    const league = await prisma.league.create({
+      data: { platform: "SLEEPER", name: "Duplicate Owner Test League", createdByUserId: commissioner.id },
+    });
+    const firstTeam = await prisma.team.create({
+      data: { leagueId: league.id, ownerId: commissioner.id, externalTeamId: "team-a" },
+    });
+
+    await expect(
+      prisma.team.create({
+        data: { leagueId: league.id, ownerId: commissioner.id, externalTeamId: "team-b" },
+      }),
+    ).rejects.toThrow();
+
+    await prisma.team.delete({ where: { id: firstTeam.id } });
+    await prisma.league.delete({ where: { id: league.id } });
+    await prisma.user.delete({ where: { id: commissioner.id } });
+  });
 });

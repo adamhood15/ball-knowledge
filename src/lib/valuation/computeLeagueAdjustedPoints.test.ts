@@ -77,6 +77,13 @@ describe("computeLeagueAdjustedPoints", () => {
     expect(tePoints).toBeCloseTo(wrPoints + 50, 5);
   });
 
+  it("applies no TE bonus when te_bonus_rec is absent from scoringSettings", () => {
+    const points = computeLeagueAdjustedPoints(wrStatLine, { ...BASE_SCORING_SETTINGS, rec: 1 }, "TE");
+
+    // Same as the full-PPR case above (266) — no te_bonus_rec key means no bonus to apply.
+    expect(points).toBeCloseTo(266, 5);
+  });
+
   it("ignores a te_bonus_rec setting entirely for a non-TE position", () => {
     const points = computeLeagueAdjustedPoints(wrStatLine, { ...BASE_SCORING_SETTINGS, rec: 1, te_bonus_rec: 0.5 }, "RB");
 

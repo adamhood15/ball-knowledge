@@ -15,6 +15,8 @@ export async function GET(): Promise<Response> {
     select: { id: true, name: true, platform: true, mode: true },
   });
 
+  // At most one row can ever match per (leagueId, ownerId) — enforced by a DB unique
+  // constraint on Team (see prisma/schema.prisma) — so .find() below is deterministic.
   const myTeamsByLeagueId = await prisma.team.findMany({
     where: { leagueId: { in: leaguesOwnedByUser.map((league) => league.id) }, ownerId: currentUserId },
     select: { leagueId: true, platformTeamName: true, platformDisplayName: true, platformAvatarUrl: true },

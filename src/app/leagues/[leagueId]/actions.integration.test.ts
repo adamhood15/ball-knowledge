@@ -107,7 +107,7 @@ describe("updateScoringSettingsAction (Prisma integration)", () => {
 
     const league = await prisma.league.create({
       data: {
-        platform: "MANUAL",
+        platform: "SLEEPER",
         name: "Scoring Settings Test League",
         createdByUserId: commissionerId,
         scoringSettings: { rec: 0.5 },
@@ -161,7 +161,7 @@ describe("updateRosterConstructionAction (Prisma integration)", () => {
 
     const league = await prisma.league.create({
       data: {
-        platform: "MANUAL",
+        platform: "SLEEPER",
         name: "Roster Construction Test League",
         createdByUserId: commissionerId,
         rosterConstruction: { QB: 1, BENCH: 6 },
@@ -236,7 +236,7 @@ describe("deleteLeagueAction (Prisma integration)", () => {
     authMock.mockResolvedValue({ user: { id: commissionerId } });
     const league = await prisma.league.create({
       data: {
-        platform: "MANUAL",
+        platform: "SLEEPER",
         name: "Delete Test League",
         createdByUserId: commissionerId,
       },
@@ -254,7 +254,7 @@ describe("deleteLeagueAction (Prisma integration)", () => {
   it("does not allow deleting a league the user does not own", async () => {
     authMock.mockResolvedValue({ user: { id: otherUserId } });
     const league = await prisma.league.create({
-      data: { platform: "MANUAL", name: "Not Yours", createdByUserId: commissionerId },
+      data: { platform: "SLEEPER", name: "Not Yours", createdByUserId: commissionerId },
     });
 
     await expect(deleteLeagueAction(league.id)).rejects.toThrow();

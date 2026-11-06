@@ -1,18 +1,22 @@
 import { describe, expect, it, vi } from "vitest";
 import { searchPlayers } from "@/lib/trade/searchPlayers";
 
+const OWNER_USER_ID = "user-1";
+
 function fakePlayer(overrides: Partial<{ canonicalId: string; name: string; position: string; nflTeam: string | null }>) {
   return { canonicalId: "1", name: "Player", position: "RB", nflTeam: "KC", ...overrides };
 }
 
 function fakePrisma({
   players = [],
-  teams = [],
-  rostersByTeamId = {},
+  leagueOwnerId,
+  latestRosterPlayersByTeam = [],
 }: {
   players?: ReturnType<typeof fakePlayer>[];
-  teams?: { id: string }[];
-  rostersByTeamId?: Record<string, { players: { canonicalPlayerId: string }[] } | undefined>;
+  /** The createdByUserId of the league a leagueId-scoped search is run against, or undefined
+   * if no league with that id exists (so the ownership check in searchPlayers fails closed). */
+  leagueOwnerId?: string;
+  latestRosterPlayersByTeam?: { canonicalPlayerId: string }[][];
 }) {
   const findManyCalls: unknown[] = [];
   return {
@@ -23,11 +27,13 @@ function fakePrisma({
         return players;
       }),
     },
-    team: {
-      findMany: vi.fn(async () => teams),
+    league: {
+      findFirst: vi.fn(async ({ where }: { where: { id: string; createdByUserId: string } }) =>
+        leagueOwnerId !== undefined && where.createdByUserId === leagueOwnerId ? { id: where.id } : null,
+      ),
     },
     roster: {
-      findFirst: vi.fn(async ({ where }: { where: { teamId: string } }) => rostersByTeamId[where.teamId] ?? null),
+      findMany: vi.fn(async () => latestRosterPlayersByTeam.map((players) => ({ players }))),
     },
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } as any;
@@ -37,54 +43,81 @@ describe("searchPlayers", () => {
   it("returns nothing for a query under 2 characters, to avoid a table-wide scan", async () => {
     const prisma = fakePrisma({ players: [fakePlayer({})] });
 
-    const results = await searchPlayers({ prisma, query: "j" });
+    const results = await searchPlayers({ prisma, query: "j", userId: OWNER_USER_ID });
 
     expect(results).toEqual([]);
     expect(prisma.player.findMany).not.toHaveBeenCalled();
   });
 
-  it("searches all players by name, case-insensitively, when no league is given", async () => {
+  it("searches all players by normalized name, so an apostrophe in the stored name doesn't have to be typed", async () => {
     const prisma = fakePrisma({
       players: [fakePlayer({ canonicalId: "100", name: "Ja'Marr Chase", position: "WR", nflTeam: "CIN" })],
     });
 
-    const results = await searchPlayers({ prisma, query: "chase" });
+    const results = await searchPlayers({ prisma, query: "jamarr chase", userId: OWNER_USER_ID });
 
     expect(results).toEqual([{ canonicalPlayerId: "100", name: "Ja'Marr Chase", position: "WR", nflTeam: "CIN" }]);
-    const call = prisma.findManyCalls[0] as { where: { name: { contains: string; mode: string } } };
-    expect(call.where.name).toEqual({ contains: "chase", mode: "insensitive" });
+    const call = prisma.findManyCalls[0] as { where: { normalizedName: { contains: string } } };
+    expect(call.where.normalizedName).toEqual({ contains: "jamarr chase" });
+    expect(call.where).not.toHaveProperty("name");
     expect(call.where).not.toHaveProperty("canonicalId");
   });
 
   it("scopes results to only players rostered somewhere in the given league", async () => {
     const prisma = fakePrisma({
       players: [fakePlayer({ canonicalId: "100" })],
-      teams: [{ id: "team-1" }, { id: "team-2" }],
-      rostersByTeamId: {
-        "team-1": { players: [{ canonicalPlayerId: "100" }] },
-        "team-2": { players: [{ canonicalPlayerId: "200" }] },
-      },
+      leagueOwnerId: OWNER_USER_ID,
+      latestRosterPlayersByTeam: [[{ canonicalPlayerId: "100" }], [{ canonicalPlayerId: "200" }]],
     });
 
-    await searchPlayers({ prisma, query: "chase", leagueId: "league-1" });
+    await searchPlayers({ prisma, query: "chase", userId: OWNER_USER_ID, leagueId: "league-1" });
 
     const call = prisma.findManyCalls[0] as { where: { canonicalId: { in: string[] } } };
     expect(new Set(call.where.canonicalId.in)).toEqual(new Set(["100", "200"]));
   });
 
-  it("returns nothing without querying players when the league has no rostered players at all", async () => {
-    const prisma = fakePrisma({ players: [fakePlayer({})], teams: [] });
+  it("fetches the league's rostered players in a single query, not one per team", async () => {
+    const prisma = fakePrisma({
+      players: [],
+      leagueOwnerId: OWNER_USER_ID,
+      latestRosterPlayersByTeam: [[{ canonicalPlayerId: "100" }]],
+    });
 
-    const results = await searchPlayers({ prisma, query: "chase", leagueId: "league-1" });
+    await searchPlayers({ prisma, query: "chase", userId: OWNER_USER_ID, leagueId: "league-1" });
+
+    expect(prisma.roster.findMany).toHaveBeenCalledTimes(1);
+    expect(prisma.roster.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { team: { leagueId: "league-1" } }, distinct: ["teamId"] }),
+    );
+  });
+
+  it("returns nothing without querying players when the league has no rostered players at all", async () => {
+    const prisma = fakePrisma({ players: [fakePlayer({})], leagueOwnerId: OWNER_USER_ID, latestRosterPlayersByTeam: [] });
+
+    const results = await searchPlayers({ prisma, query: "chase", userId: OWNER_USER_ID, leagueId: "league-1" });
 
     expect(results).toEqual([]);
+    expect(prisma.player.findMany).not.toHaveBeenCalled();
+  });
+
+  it("returns nothing, without leaking whether the league exists, when the league doesn't belong to the requesting user", async () => {
+    const prisma = fakePrisma({
+      players: [fakePlayer({ canonicalId: "100" })],
+      leagueOwnerId: "someone-else",
+      latestRosterPlayersByTeam: [[{ canonicalPlayerId: "100" }]],
+    });
+
+    const results = await searchPlayers({ prisma, query: "chase", userId: OWNER_USER_ID, leagueId: "league-1" });
+
+    expect(results).toEqual([]);
+    expect(prisma.roster.findMany).not.toHaveBeenCalled();
     expect(prisma.player.findMany).not.toHaveBeenCalled();
   });
 
   it("passes the limit through to the query", async () => {
     const prisma = fakePrisma({ players: [] });
 
-    await searchPlayers({ prisma, query: "chase", limit: 3 });
+    await searchPlayers({ prisma, query: "chase", userId: OWNER_USER_ID, limit: 3 });
 
     const call = prisma.findManyCalls[0] as { take: number };
     expect(call.take).toBe(3);
@@ -93,7 +126,7 @@ describe("searchPlayers", () => {
   it("restricts results to fantasy-relevant positions and active players", async () => {
     const prisma = fakePrisma({ players: [] });
 
-    await searchPlayers({ prisma, query: "chase" });
+    await searchPlayers({ prisma, query: "chase", userId: OWNER_USER_ID });
 
     const call = prisma.findManyCalls[0] as { where: { position: { in: string[] }; active: boolean } };
     expect(call.where.position).toEqual({ in: ["QB", "RB", "WR", "TE", "K", "DEF"] });

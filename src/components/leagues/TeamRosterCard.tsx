@@ -16,7 +16,7 @@ export interface TeamRosterPlayer {
   /** Sleeper's current injury designation (e.g. "Questionable", "Out"), or null when healthy. */
   injuryStatus: string | null;
   /** Real league-adjusted, risk-adjusted rest-of-season projected value (Phase 3's valuation
-   * engine), or null when no FantasyPros projection was found for this player. */
+   * engine), or null when no Sleeper projection was found for this player. */
   projectedValue: number | null;
   /** The league's starting slot this player fills (e.g. "QB", "FLEX"), or null if benched. */
   rosterSlot: string | null;

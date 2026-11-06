@@ -8,12 +8,12 @@ describe("LeaguePlatformIcon", () => {
     expect(document.querySelector("svg")).toBeInTheDocument();
   });
 
-  it("shows a distinct icon for a SLEEPER league vs a MANUAL league", () => {
+  it("shows a distinct icon for a SLEEPER league vs any other platform", () => {
     const { container: sleeperContainer } = render(<LeaguePlatformIcon platform="SLEEPER" />);
-    const { container: manualContainer } = render(<LeaguePlatformIcon platform="MANUAL" />);
+    const { container: otherContainer } = render(<LeaguePlatformIcon platform="ESPN" />);
 
     expect(sleeperContainer.querySelector("svg")?.innerHTML).not.toBe(
-      manualContainer.querySelector("svg")?.innerHTML,
+      otherContainer.querySelector("svg")?.innerHTML,
     );
   });
 });

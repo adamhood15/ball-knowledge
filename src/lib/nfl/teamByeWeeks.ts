@@ -2,8 +2,7 @@
 // (https://www.nfl.com/news/2026-nfl-schedule-release-every-team-bye-week). A bye week is a
 // team-schedule fact, not a per-player one — every player on a team shares it — so this table
 // needs a manual update once a year when the next season's schedule is released, rather than
-// depending on a per-player API field (which would also be subject to FantasyPros' free-tier
-// per-position sample cap, see FantasyProsProvider.ts).
+// depending on a per-player API field.
 const TEAM_BYE_WEEKS_2026: Record<string, number> = {
   KC: 5,
   CAR: 5,

@@ -54,7 +54,6 @@ model VerificationToken {
 enum LeaguePlatform {
   SLEEPER
   ESPN
-  MANUAL
 }
 
 enum LeagueMode {
@@ -131,15 +130,14 @@ model Team {
   platformDisplayName String?
   platformTeamName    String?
   platformAvatarUrl   String?
-  // Standings, refreshed on every sync. Zero for a manually-entered league, which has no
-  // platform-reported games played.
+  // Standings, refreshed on every sync.
   wins            Int   @default(0)
   losses          Int   @default(0)
   ties            Int   @default(0)
   pointsFor       Float @default(0)
   pointsAgainst   Float @default(0)
   // Reverse-standings waiver queue position (1 = first priority, typically the worst team).
-  // Null for a manually-entered league, which has no platform-reported waiver order.
+  // Null until the platform reports one.
   waiverPosition  Int?
 
   league  League   @relation(fields: [leagueId], references: [id], onDelete: Cascade)
@@ -150,6 +148,11 @@ model Team {
   updatedAt DateTime @updatedAt
 
   @@unique([leagueId, externalTeamId])
+  // Enforces "one claimed team per user per league" (roadmap.md section on team ownership)
+  // at the DB level, so code that picks "the user's team in this league" can never find more
+  // than one match. Postgres treats NULLs as distinct, so unclaimed teams (ownerId: null) are
+  // unaffected and can coexist freely.
+  @@unique([leagueId, ownerId])
 }
 
 model Roster {

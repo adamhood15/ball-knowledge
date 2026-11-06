@@ -10,11 +10,17 @@ import { createUpstashWeeklyProjectionsCache } from "@/lib/projections/weeklyPro
 const SLOW_CACHE_HIT_WARNING_MS = 500;
 
 export interface WeeklyProjectionsCache {
-  /** True once every league player's projection for this (season, week) has been written — lets a
-   * read tell "this specific player has no projection" apart from "this week was never fetched." */
-  isWeekPopulated(season: string, week: number): Promise<boolean>;
-  /** Targeted reads for just the requested players, not the whole league. */
-  getPlayers(season: string, week: number, externalPlayerIds: string[]): Promise<Map<string, WeeklyPlayerProjection>>;
+  /** One targeted read standing in for one round trip to the cache: returns null if this
+   * (season, week) has never been populated (the caller must fetch from the provider and call
+   * populateWeek), or a — possibly empty — Map of just the requested players found if it has
+   * (empty means populated but none of these specific ids have a projection, not "never fetched").
+   * Deliberately a single call rather than a separate "is this populated" check plus a separate
+   * fetch, so a cache hit costs one round trip, not two. */
+  getPlayersIfPopulated(
+    season: string,
+    week: number,
+    externalPlayerIds: string[],
+  ): Promise<Map<string, WeeklyPlayerProjection> | null>;
   /** Writes every league player's projection for a (season, week) in one batch and marks it populated. */
   populateWeek(season: string, week: number, projections: WeeklyPlayerProjection[]): Promise<void>;
 }
@@ -38,9 +44,9 @@ export class CachedPlayerProjectionsLookup implements PlayerProjectionsLookup {
     week: number,
     externalPlayerIds: string[],
   ): Promise<WeeklyPlayerProjection[]> {
-    if (await this.cache.isWeekPopulated(season, week)) {
-      const startedAt = Date.now();
-      const found = await this.cache.getPlayers(season, week, externalPlayerIds);
+    const startedAt = Date.now();
+    const found = await this.cache.getPlayersIfPopulated(season, week, externalPlayerIds);
+    if (found) {
       const elapsedMs = Date.now() - startedAt;
       if (elapsedMs > SLOW_CACHE_HIT_WARNING_MS) {
         console.warn(
