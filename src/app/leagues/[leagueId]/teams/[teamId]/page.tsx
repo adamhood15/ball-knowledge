@@ -27,7 +27,11 @@ export default async function LeagueTeamDetailPage({
     notFound();
   }
 
-  const players = await attachProjectedValuesToRoster({ leagueId, prisma, players: rosterView.players });
+  const { players, projectionsUnavailable } = await attachProjectedValuesToRoster({
+    leagueId,
+    prisma,
+    players: rosterView.players,
+  });
   const isOwnTeam = team.ownerId === currentUserId;
 
   return (
@@ -47,7 +51,7 @@ export default async function LeagueTeamDetailPage({
         ) : null}
       </div>
       <div className="mx-auto w-full max-w-md">
-        <TeamRosterCard players={players} />
+        <TeamRosterCard players={players} projectionsUnavailable={projectionsUnavailable} />
       </div>
     </div>
   );

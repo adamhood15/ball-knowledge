@@ -54,7 +54,8 @@ describe("attachProjectedValuesToRoster", () => {
       players: [fakePlayer({ canonicalPlayerId: "1" })],
     });
 
-    expect(result[0].projectedValue).toBe(123.4);
+    expect(result.players[0].projectedValue).toBe(123.4);
+    expect(result.projectionsUnavailable).toBe(false);
   });
 
   it("leaves projectedValue null for a player with no resolved value", async () => {
@@ -68,10 +69,12 @@ describe("attachProjectedValuesToRoster", () => {
       players: [fakePlayer({ canonicalPlayerId: "1" })],
     });
 
-    expect(result[0].projectedValue).toBeNull();
+    expect(result.players[0].projectedValue).toBeNull();
+    // A player genuinely having no projection is not a fetch failure — no error for the user.
+    expect(result.projectionsUnavailable).toBe(false);
   });
 
-  it("returns the original players unchanged if resolving projections throws", async () => {
+  it("returns the original players unchanged and flags projections as unavailable if resolving them throws", async () => {
     getCurrentNflWeekMock.mockResolvedValue(6);
     getCurrentNflSeasonMock.mockResolvedValue("2026");
     getRosterProjectedValuesMock.mockRejectedValue(new Error("boom"));
@@ -83,7 +86,21 @@ describe("attachProjectedValuesToRoster", () => {
       players: originalPlayers,
     });
 
-    expect(result).toEqual(originalPlayers);
+    expect(result.players).toEqual(originalPlayers);
+    expect(result.projectionsUnavailable).toBe(true);
+  });
+
+  it("flags projections as unavailable if looking up the current NFL week throws", async () => {
+    getCurrentNflWeekMock.mockRejectedValue(new Error("Sleeper state lookup failed"));
+    getCurrentNflSeasonMock.mockResolvedValue("2026");
+
+    const result = await attachProjectedValuesToRoster({
+      leagueId: "league-1",
+      prisma: fakePrisma(),
+      players: [fakePlayer()],
+    });
+
+    expect(result.projectionsUnavailable).toBe(true);
   });
 
   it("treats a league with no scoring settings configured as an empty settings object", async () => {

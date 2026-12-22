@@ -75,12 +75,29 @@ function PlayerRow({ player, slotLabel }: { player: TeamRosterPlayer; slotLabel:
   );
 }
 
-export function TeamRosterCard({ players }: { players: TeamRosterPlayer[] }) {
+export const PROJECTIONS_UNAVAILABLE_MESSAGE = "We had an issue fetching player projections. Try again later.";
+
+export function TeamRosterCard({
+  players,
+  projectionsUnavailable = false,
+}: {
+  players: TeamRosterPlayer[];
+  /** Set when projections couldn't be fetched, so the user sees why values are missing. */
+  projectionsUnavailable?: boolean;
+}) {
   const starters = players.filter((player) => player.rosterSlot !== null);
   const bench = players.filter((player) => player.rosterSlot === null);
 
   return (
     <div data-testid="roster-card" className="flex flex-col gap-2 bg-background p-4">
+      {projectionsUnavailable ? (
+        <p
+          role="alert"
+          className="rounded-none border-2 border-muted-text/30 px-3 py-2 text-sm text-body-text shadow-[2px_2px_0_0_var(--color-neutral-shadow)]"
+        >
+          {PROJECTIONS_UNAVAILABLE_MESSAGE}
+        </p>
+      ) : null}
       {starters.map((player) => (
         <PlayerRow key={player.canonicalPlayerId} player={player} slotLabel={player.rosterSlot!} />
       ))}
