@@ -10,9 +10,9 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --config vitest.config.ts && vitest run --config vitest.integration.config.ts",
-    "test:unit": "vitest --config vitest.config.ts",
-    "test:integration": "vitest --config vitest.integration.config.ts",
+    "test": "node scripts/run-vitest.mjs run --config vitest.config.ts && node scripts/run-vitest.mjs run --config vitest.integration.config.ts",
+    "test:unit": "node scripts/run-vitest.mjs --config vitest.config.ts",
+    "test:integration": "node scripts/run-vitest.mjs --config vitest.integration.config.ts",
     "test:e2e": "playwright test",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev"

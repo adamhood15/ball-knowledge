@@ -6,7 +6,16 @@ describe("Prisma schema — Phase 0 core entities", () => {
   const testUserEmail = `${testRunId}@example.com`;
 
   afterAll(async () => {
-    await prisma.user.deleteMany({ where: { email: testUserEmail } });
+    // If a test fails partway, its own inline cleanup never runs — remove everything this run's
+    // users created (child rows first, since League → User is ON DELETE RESTRICT) so a failure
+    // doesn't strand orphaned rows or turn into a second, misleading foreign-key error here.
+    const testUserEmails = [testUserEmail, `second-team-${testUserEmail}`];
+    const testLeagueFilter = { createdBy: { email: { in: testUserEmails } } };
+    await prisma.roster.deleteMany({ where: { team: { league: testLeagueFilter } } });
+    await prisma.team.deleteMany({ where: { league: testLeagueFilter } });
+    await prisma.league.deleteMany({ where: testLeagueFilter });
+    await prisma.player.deleteMany({ where: { canonicalId: { startsWith: testRunId } } });
+    await prisma.user.deleteMany({ where: { email: { in: testUserEmails } } });
     await prisma.$disconnect();
   });
 
