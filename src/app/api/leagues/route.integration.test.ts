@@ -10,12 +10,15 @@ describe("GET /api/leagues (Prisma integration)", () => {
   const testRunId = `test-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   let ownerUserId: string;
   let otherUserId: string;
+  let leaguelessUserId: string;
 
   beforeAll(async () => {
     const owner = await prisma.user.create({ data: { email: `${testRunId}-owner@example.com` } });
     const other = await prisma.user.create({ data: { email: `${testRunId}-other@example.com` } });
+    const leagueless = await prisma.user.create({ data: { email: `${testRunId}-leagueless@example.com` } });
     ownerUserId = owner.id;
     otherUserId = other.id;
+    leaguelessUserId = leagueless.id;
 
     const leagueWithClaimedTeam = await prisma.league.create({
       data: {
@@ -61,7 +64,7 @@ describe("GET /api/leagues (Prisma integration)", () => {
 
   afterAll(async () => {
     await prisma.league.deleteMany({ where: { createdByUserId: { in: [ownerUserId, otherUserId] } } });
-    await prisma.user.deleteMany({ where: { id: { in: [ownerUserId, otherUserId] } } });
+    await prisma.user.deleteMany({ where: { id: { in: [ownerUserId, otherUserId, leaguelessUserId] } } });
     await prisma.$disconnect();
   });
 
@@ -71,6 +74,16 @@ describe("GET /api/leagues (Prisma integration)", () => {
     const response = await GET();
 
     expect(response.status).toBe(401);
+  });
+
+  it("returns an empty leagues list when the signed-in user owns no leagues", async () => {
+    authMock.mockResolvedValue({ user: { id: leaguelessUserId } });
+
+    const response = await GET();
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.leagues).toEqual([]);
   });
 
   it("returns only the leagues owned by the signed-in user", async () => {

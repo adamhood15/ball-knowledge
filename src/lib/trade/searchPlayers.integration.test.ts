@@ -11,6 +11,8 @@ describe("searchPlayers (Prisma integration)", () => {
   let leagueId: string;
   let userId: string;
 
+  let otherUserId: string;
+
   beforeAll(async () => {
     await prisma.player.createMany({
       data: [
@@ -40,19 +42,27 @@ describe("searchPlayers (Prisma integration)", () => {
 
     const user = await prisma.user.create({ data: { email: `${testRunId}@example.com` } });
     userId = user.id;
+    const other = await prisma.user.create({ data: { email: `${testRunId}-other@example.com` } });
+    otherUserId = other.id;
     const league = await prisma.league.create({
-      data: { platform: "MANUAL", name: "Search Test League", createdByUserId: userId },
+      data: { platform: "SLEEPER", name: "Search Test League", createdByUserId: userId },
     });
     leagueId = league.id;
     const team = await prisma.team.create({ data: { leagueId, externalTeamId: "1" } });
+    // Two snapshots for the same team, simulating two syncs. Only the latest (the second,
+    // dropping Chase) should count toward who's rostered — a stale earlier snapshot must not
+    // leak back in once the roster lookup collapses to a single query (see searchPlayers.ts).
     await prisma.roster.create({
       data: { teamId: team.id, players: [{ canonicalPlayerId: chaseId, rosterSlot: "WR" }] },
+    });
+    await prisma.roster.create({
+      data: { teamId: team.id, players: [{ canonicalPlayerId: higginsId, rosterSlot: "WR" }] },
     });
   });
 
   afterAll(async () => {
     await prisma.league.deleteMany({ where: { id: leagueId } });
-    await prisma.user.deleteMany({ where: { id: userId } });
+    await prisma.user.deleteMany({ where: { id: { in: [userId, otherUserId] } } });
     await prisma.player.deleteMany({ where: { canonicalId: { in: [chaseId, higginsId, mahomesId] } } });
     await prisma.$disconnect();
   });
@@ -61,17 +71,31 @@ describe("searchPlayers (Prisma integration)", () => {
     // Search on the (unique, collision-proof) testRunId suffix in an different case than stored,
     // rather than "chase" — real synced NFL players legitimately named Chase would otherwise
     // outrank our fixture player alphabetically and push it past the result limit.
-    const results = await searchPlayers({ prisma, query: testRunId.toUpperCase() });
+    const results = await searchPlayers({ prisma, query: testRunId.toUpperCase(), userId });
 
     expect(results.some((p) => p.canonicalPlayerId === chaseId)).toBe(true);
   });
 
-  it("scopes to only the league's rostered player, excluding a same-name-prefix player not on any roster in it", async () => {
-    const results = await searchPlayers({ prisma, query: testRunId, leagueId });
+  it("finds a player by name with the apostrophe omitted from the query", async () => {
+    const queryWithoutApostrophe = `jamarr chase ${testRunId}`;
+
+    const results = await searchPlayers({ prisma, query: queryWithoutApostrophe, userId });
+
+    expect(results.some((p) => p.canonicalPlayerId === chaseId)).toBe(true);
+  });
+
+  it("scopes to only the league's most recently rostered player, excluding a stale earlier snapshot and a same-name-prefix player not on any roster in it", async () => {
+    const results = await searchPlayers({ prisma, query: testRunId, userId, leagueId });
 
     const foundIds = results.map((p) => p.canonicalPlayerId);
-    expect(foundIds).toContain(chaseId);
-    expect(foundIds).not.toContain(higginsId);
+    expect(foundIds).toContain(higginsId);
+    expect(foundIds).not.toContain(chaseId);
     expect(foundIds).not.toContain(mahomesId);
+  });
+
+  it("returns nothing when the requesting user doesn't own the league they're scoping the search to", async () => {
+    const results = await searchPlayers({ prisma, query: testRunId, userId: otherUserId, leagueId });
+
+    expect(results).toEqual([]);
   });
 });

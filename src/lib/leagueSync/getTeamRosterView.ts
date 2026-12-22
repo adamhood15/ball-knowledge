@@ -51,7 +51,7 @@ export async function getTeamRosterView({
         byeWeek: player?.byeWeek ?? null,
         injuryStatus: player?.injuryStatus ?? null,
         // Filled in by the calling page via getRosterProjectedValues — left null here so this
-        // function stays independent of the FantasyPros dependency and league scoring settings.
+        // function stays independent of the Sleeper projections dependency and league scoring settings.
         projectedValue: null,
         rosterSlot: rosterPlayer.rosterSlot,
       };

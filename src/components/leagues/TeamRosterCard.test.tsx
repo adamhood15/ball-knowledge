@@ -16,6 +16,22 @@ const player = (overrides: Partial<TeamRosterPlayer> & Pick<TeamRosterPlayer, "c
 });
 
 describe("TeamRosterCard", () => {
+  it("shows a user-facing error above the roster when projections couldn't be fetched", () => {
+    render(<TeamRosterCard players={[player({ canonicalPlayerId: "100" })]} projectionsUnavailable />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "We had an issue fetching player projections. Try again later.",
+    );
+    // The roster itself still renders — only the projections are missing.
+    expect(screen.getAllByTestId("roster-player-row")).toHaveLength(1);
+  });
+
+  it("shows no error when projections were fetched successfully", () => {
+    render(<TeamRosterCard players={[player({ canonicalPlayerId: "100" })]} />);
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("shows the roster slot and player name for starters, in slot order, no team-name heading", () => {
     render(
       <TeamRosterCard

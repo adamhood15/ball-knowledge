@@ -19,6 +19,19 @@ describe("deriveHeuristicVariance", () => {
     expect(rbVariance).toBeGreaterThan(qbVariance);
   });
 
+  // Regression guard for the roadmap's own calibration note (roadmap.md Phase 6): the original
+  // placeholder (0.2) made K the *lowest*-variance skill position, when kicker scoring is
+  // conventionally considered the most random week-to-week outcome in fantasy (dependent on field
+  // position, game script, and weather rather than the player's own usage) — still a heuristic
+  // guess, not derived from real data, but it should no longer understate K this way.
+  it("gives K the widest base band of any mapped skill position, at the same injury risk", () => {
+    const kVariance = deriveHeuristicVariance({ position: "K", injuryRisk: "HEALTHY" });
+
+    for (const position of ["QB", "RB", "WR", "TE"]) {
+      expect(kVariance).toBeGreaterThan(deriveHeuristicVariance({ position, injuryRisk: "HEALTHY" }));
+    }
+  });
+
   it("increases variance as injury risk rises, for the same position", () => {
     const healthy = deriveHeuristicVariance({ position: "WR", injuryRisk: "HEALTHY" });
     const questionable = deriveHeuristicVariance({ position: "WR", injuryRisk: "QUESTIONABLE" });

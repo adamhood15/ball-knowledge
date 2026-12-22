@@ -6,7 +6,16 @@ describe("Prisma schema — Phase 0 core entities", () => {
   const testUserEmail = `${testRunId}@example.com`;
 
   afterAll(async () => {
-    await prisma.user.deleteMany({ where: { email: testUserEmail } });
+    // If a test fails partway, its own inline cleanup never runs — remove everything this run's
+    // users created (child rows first, since League → User is ON DELETE RESTRICT) so a failure
+    // doesn't strand orphaned rows or turn into a second, misleading foreign-key error here.
+    const testUserEmails = [testUserEmail, `second-team-${testUserEmail}`];
+    const testLeagueFilter = { createdBy: { email: { in: testUserEmails } } };
+    await prisma.roster.deleteMany({ where: { team: { league: testLeagueFilter } } });
+    await prisma.team.deleteMany({ where: { league: testLeagueFilter } });
+    await prisma.league.deleteMany({ where: testLeagueFilter });
+    await prisma.player.deleteMany({ where: { canonicalId: { startsWith: testRunId } } });
+    await prisma.user.deleteMany({ where: { email: { in: testUserEmails } } });
     await prisma.$disconnect();
   });
 
@@ -67,5 +76,27 @@ describe("Prisma schema — Phase 0 core entities", () => {
     await prisma.player.delete({ where: { canonicalId: player.canonicalId } });
     await prisma.team.delete({ where: { id: team.id } });
     await prisma.league.delete({ where: { id: league.id } });
+  });
+
+  it("rejects a second team claimed by the same owner in the same league", async () => {
+    const commissioner = await prisma.user.create({
+      data: { email: `second-team-${testUserEmail}`, name: "Second Team Test Commissioner" },
+    });
+    const league = await prisma.league.create({
+      data: { platform: "SLEEPER", name: "Duplicate Owner Test League", createdByUserId: commissioner.id },
+    });
+    const firstTeam = await prisma.team.create({
+      data: { leagueId: league.id, ownerId: commissioner.id, externalTeamId: "team-a" },
+    });
+
+    await expect(
+      prisma.team.create({
+        data: { leagueId: league.id, ownerId: commissioner.id, externalTeamId: "team-b" },
+      }),
+    ).rejects.toThrow();
+
+    await prisma.team.delete({ where: { id: firstTeam.id } });
+    await prisma.league.delete({ where: { id: league.id } });
+    await prisma.user.delete({ where: { id: commissioner.id } });
   });
 });

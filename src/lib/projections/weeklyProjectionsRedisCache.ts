@@ -24,35 +24,53 @@ export function createUpstashWeeklyProjectionsCache(): WeeklyProjectionsCache {
   const redis = Redis.fromEnv();
 
   return {
-    async isWeekPopulated(season, week) {
-      return Boolean(await redis.get(populatedMarkerKey(season, week)));
-    },
+    async getPlayersIfPopulated(season, week, externalPlayerIds) {
+      // One MGET for the populated marker plus every requested player key — one round trip
+      // instead of a separate "is this populated" GET followed by a separate player MGET.
+      const marker = populatedMarkerKey(season, week);
+      const playerKeys = externalPlayerIds.map((id) => playerKey(season, week, id));
+      const [markerValue, ...playerValues] = await redis.mget<[unknown, ...(WeeklyPlayerProjection | null)[]]>(
+        marker,
+        ...playerKeys,
+      );
+      if (!markerValue) return null;
 
-    async getPlayers(season, week, externalPlayerIds) {
       const found = new Map<string, WeeklyPlayerProjection>();
-      if (externalPlayerIds.length === 0) return found;
-
-      const keys = externalPlayerIds.map((id) => playerKey(season, week, id));
-      const values = await redis.mget<WeeklyPlayerProjection[]>(...keys);
-      values.forEach((projection, index) => {
+      playerValues.forEach((projection, index) => {
         if (projection) found.set(externalPlayerIds[index], projection);
       });
       return found;
     },
 
     async populateWeek(season, week, projections) {
+      // A single absolute expiry computed up front, reused for every player key and the marker,
+      // so they all expire at exactly the same instant regardless of how long the batched writes
+      // below take — an `ex:` (relative) TTL on each write would stamp every key from its own
+      // write time, letting the marker (written last) outlive the player keys (written first) by
+      // however long populateWeek took, making an already-expired player look like "populated but
+      // genuinely has no projection" instead of "needs a refetch."
+      const expiresAtUnixSeconds = Math.floor(Date.now() / 1000) + WEEKLY_PROJECTIONS_TTL_SECONDS;
+
+      const batches: WeeklyPlayerProjection[][] = [];
       for (let batchStart = 0; batchStart < projections.length; batchStart += POPULATE_BATCH_SIZE) {
-        const batch = projections.slice(batchStart, batchStart + POPULATE_BATCH_SIZE);
-        const pipeline = redis.pipeline();
-        for (const projection of batch) {
-          pipeline.set(playerKey(season, week, projection.externalPlayerId), projection, {
-            ex: WEEKLY_PROJECTIONS_TTL_SECONDS,
-          });
-        }
-        await pipeline.exec();
+        batches.push(projections.slice(batchStart, batchStart + POPULATE_BATCH_SIZE));
       }
 
-      await redis.set(populatedMarkerKey(season, week), "1", { ex: WEEKLY_PROJECTIONS_TTL_SECONDS });
+      // Batches are independent pipelines (different key sets) — running them concurrently
+      // instead of one-at-a-time cuts this cold-path wait from N round trips to ~1.
+      await Promise.all(
+        batches.map((batch) => {
+          const pipeline = redis.pipeline();
+          for (const projection of batch) {
+            pipeline.set(playerKey(season, week, projection.externalPlayerId), projection, {
+              exat: expiresAtUnixSeconds,
+            });
+          }
+          return pipeline.exec();
+        }),
+      );
+
+      await redis.set(populatedMarkerKey(season, week), "1", { exat: expiresAtUnixSeconds });
     },
   };
 }

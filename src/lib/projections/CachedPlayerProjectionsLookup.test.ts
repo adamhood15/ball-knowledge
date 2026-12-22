@@ -41,10 +41,12 @@ function fakeCache() {
   return {
     populatedWeeks,
     playersByKey,
-    async isWeekPopulated(season: string, week: number) {
-      return populatedWeeks.has(weekKey(season, week));
-    },
-    async getPlayers(season: string, week: number, externalPlayerIds: string[]) {
+    // Single targeted read standing in for one Redis round trip: null means this (season, week)
+    // has never been populated; a (possibly empty) Map means it has, even if none of the
+    // requested ids were found in it.
+    async getPlayersIfPopulated(season: string, week: number, externalPlayerIds: string[]) {
+      if (!populatedWeeks.has(weekKey(season, week))) return null;
+
       const found = new Map<string, WeeklyPlayerProjection>();
       for (const id of externalPlayerIds) {
         const projection = playersByKey.get(playerKey(season, week, id));
@@ -81,7 +83,7 @@ describe("CachedPlayerProjectionsLookup", () => {
     await lookup.getProjectionsForPlayers("2026", 6, ["1"]);
 
     expect(cache.playersByKey.size).toBe(3);
-    expect(await cache.isWeekPopulated("2026", 6)).toBe(true);
+    expect(await cache.getPlayersIfPopulated("2026", 6, [])).not.toBeNull();
   });
 
   it("serves a second request for different players in the same week entirely from cache", async () => {
@@ -121,13 +123,29 @@ describe("CachedPlayerProjectionsLookup", () => {
 
     // Populate the cache from the 500-player league first.
     await lookup.getProjectionsForPlayers("2026", 6, ["1"]);
-    const getPlayersSpy = vi.spyOn(cache, "getPlayers");
+    const getPlayersIfPopulatedSpy = vi.spyOn(cache, "getPlayersIfPopulated");
 
     const result = await lookup.getProjectionsForPlayers("2026", 6, ["2", "3"]);
 
     expect(result).toHaveLength(2);
-    expect(getPlayersSpy).toHaveBeenCalledTimes(1);
-    expect(getPlayersSpy).toHaveBeenCalledWith("2026", 6, ["2", "3"]);
+    expect(getPlayersIfPopulatedSpy).toHaveBeenCalledTimes(1);
+    expect(getPlayersIfPopulatedSpy).toHaveBeenCalledWith("2026", 6, ["2", "3"]);
     expect(inner.getWeeklyProjections).toHaveBeenCalledTimes(1);
+  });
+
+  // A cache hit must cost exactly one cache round trip, not a "check if populated" call followed
+  // by a separate "fetch players" call — that two-hop shape is what this test locks in against,
+  // since halving the round trips on the hot path was the whole point of this interface.
+  it("resolves a cache hit with a single cache call, not a separate populated-check plus fetch", async () => {
+    const inner = fakeInnerProvider();
+    const cache = fakeCache();
+    const lookup = new CachedPlayerProjectionsLookup(inner, cache);
+
+    await lookup.getProjectionsForPlayers("2026", 6, ["1"]);
+    const getPlayersIfPopulatedSpy = vi.spyOn(cache, "getPlayersIfPopulated");
+
+    await lookup.getProjectionsForPlayers("2026", 6, ["2"]);
+
+    expect(getPlayersIfPopulatedSpy).toHaveBeenCalledTimes(1);
   });
 });

@@ -10,9 +10,9 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --config vitest.config.ts && vitest run --config vitest.integration.config.ts",
-    "test:unit": "vitest --config vitest.config.ts",
-    "test:integration": "vitest --config vitest.integration.config.ts",
+    "test": "node scripts/run-vitest.mjs run --config vitest.config.ts && node scripts/run-vitest.mjs run --config vitest.integration.config.ts",
+    "test:unit": "node scripts/run-vitest.mjs --config vitest.config.ts",
+    "test:integration": "node scripts/run-vitest.mjs --config vitest.integration.config.ts",
     "test:e2e": "playwright test",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev"
@@ -22,18 +22,27 @@
     "@prisma/adapter-pg": "^7.8.0",
     "@prisma/client": "^7.8.0",
     "@upstash/redis": "^1.38.0",
-    "next": "16.2.10",
+    "next": "16.4.5",
     "next-auth": "^5.0.0-beta.31",
-    "nodemailer": "^9.0.3",
+    "nodemailer": "^10.3.1",
     "pg": "^8.22.0",
     "prisma": "^7.8.0",
     "react": "19.2.4",
     "react-dom": "19.2.4"
   },
   "overrides": {
-    "nodemailer": "^9.0.3",
+    "nodemailer": "^10.3.1",
     "@emnapi/core": "1.11.2",
-    "@emnapi/runtime": "1.11.2"
+    "@emnapi/runtime": "1.11.2",
+    "workbox-build": {
+      "glob": "^14.0.4"
+    },
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "^11.0.5"
+    },
+    "glob": {
+      "minimatch": "^11.0.5"
+    }
   },
   "devDependencies": {
     "@playwright/test": "^1.61.1",
@@ -47,8 +56,8 @@
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.0.3",
     "dotenv": "^17.4.2",
-    "eslint": "^9",
-    "eslint-config-next": "16.2.10",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "16.4.5",
     "jsdom": "^29.1.1",
     "tailwindcss": "^4",
     "tsx": "^4.23.0",

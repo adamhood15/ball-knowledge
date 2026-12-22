@@ -39,7 +39,11 @@ export default async function MyTeamPage({ params }: { params: Promise<{ leagueI
   }
 
   const rosterView = await getTeamRosterView({ prisma, teamId: myTeam.id });
-  const players = await attachProjectedValuesToRoster({ leagueId, prisma, players: rosterView!.players });
+  const { players, projectionsUnavailable } = await attachProjectedValuesToRoster({
+    leagueId,
+    prisma,
+    players: rosterView!.players,
+  });
 
   return (
     <div className="flex flex-1 flex-col gap-6 px-4 py-10">
@@ -47,7 +51,7 @@ export default async function MyTeamPage({ params }: { params: Promise<{ leagueI
         <TeamCard teamName={rosterView!.teamName} avatarUrl={rosterView!.avatarUrl} variant="row" isSelected />
       </div>
       <div className="mx-auto w-full max-w-md">
-        <TeamRosterCard players={players} />
+        <TeamRosterCard players={players} projectionsUnavailable={projectionsUnavailable} />
       </div>
     </div>
   );

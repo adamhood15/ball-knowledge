@@ -4,12 +4,20 @@ import { createSleeperPlayerProjectionsLookup } from "@/lib/projections/CachedPl
 import { getCurrentNflSeason, getCurrentNflWeek } from "@/lib/providers/league/sleeper/sleeperUserLookup";
 import { getRosterProjectedValues } from "@/lib/valuation/getRosterProjectedValues";
 
+export interface RosterWithProjectedValues {
+  players: TeamRosterPlayer[];
+  /** True when projections couldn't be fetched at all (e.g. Sleeper or the projections cache is
+   * unreachable) — distinct from a player simply having no projection, so the page can tell the
+   * user something went wrong instead of silently showing a roster with no values. */
+  projectionsUnavailable: boolean;
+}
+
 /**
  * Fetches real Sleeper-derived projected values for one specific roster's players, on demand,
  * when that roster's page is opened — not pre-computed for the whole league. Never lets a
- * projections-fetch failure break the roster page itself: on any error, players simply keep the
- * `projectedValue: null` they already have from getTeamRosterView, same as if no projection had
- * been found for them.
+ * projections-fetch failure break the roster page itself: on any error, players keep the
+ * `projectedValue: null` they already have from getTeamRosterView and `projectionsUnavailable`
+ * is set so the page can show the user an error message.
  *
  * Uses Sleeper's undocumented weekly projections endpoint rather than FantasyPros: it's free, has
  * no per-position player cap, and covers every real remaining week rather than one season total.
@@ -25,7 +33,7 @@ export async function attachProjectedValuesToRoster({
   leagueId: string;
   prisma: Pick<PrismaClient, "league">;
   players: TeamRosterPlayer[];
-}): Promise<TeamRosterPlayer[]> {
+}): Promise<RosterWithProjectedValues> {
   try {
     const league = await prisma.league.findUniqueOrThrow({ where: { id: leagueId } });
     const scoringSettings = (league.scoringSettings as Record<string, number> | null) ?? {};
@@ -46,12 +54,15 @@ export async function attachProjectedValuesToRoster({
       projectionsLookup,
     });
 
-    return players.map((player) => ({
-      ...player,
-      projectedValue: projectedValueByCanonicalId.get(player.canonicalPlayerId) ?? null,
-    }));
+    return {
+      players: players.map((player) => ({
+        ...player,
+        projectedValue: projectedValueByCanonicalId.get(player.canonicalPlayerId) ?? null,
+      })),
+      projectionsUnavailable: false,
+    };
   } catch (error) {
     console.error("Failed to fetch roster projected values, showing the roster without them:", error);
-    return players;
+    return { players, projectionsUnavailable: true };
   }
 }
