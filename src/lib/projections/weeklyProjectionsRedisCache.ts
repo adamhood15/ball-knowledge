@@ -9,7 +9,7 @@ const WEEKLY_PROJECTIONS_TTL_SECONDS = 6 * 60 * 60;
 
 // Bump whenever the cached WeeklyPlayerProjection shape changes, so entries written in the old
 // shape are never read back as if they were current. v2: stat lines carry every scoreable stat
-// (kicking, defense, 2-pt, bonuses) instead of 9 fixed offensive stats — reading a v1 entry would
+// (kicking, defense, 2-pt, bonuses) instead of 9 fixed offensive stats â€” reading a v1 entry would
 // keep valuing kickers and defenses at 0 until it expired.
 const CACHE_SHAPE_VERSION = "v2";
 

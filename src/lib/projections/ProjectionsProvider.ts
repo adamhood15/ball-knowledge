@@ -1,7 +1,7 @@
 export type InjuryRiskLevel = "HEALTHY" | "QUESTIONABLE" | "OUT";
 
 // One player's projected stats for one week, keyed by the same Sleeper-anchored stat keys the
-// rest of the app stores league scoring settings under (see scoringStatLabels.ts) — e.g.
+// rest of the app stores league scoring settings under (see scoringStatLabels.ts) â€” e.g.
 // `pass_yd`, `rec`, `fgm_50p`, `sack`, `pts_allow_14_20`. Deliberately open-ended rather than a
 // fixed list: which stats matter depends on each league's scoring settings (kickers, defenses,
 // 2-point conversions, bonuses), so the scoring stage scores every stat present against the

@@ -42,7 +42,7 @@ interface SleeperProjectionEntry {
 }
 
 // Sleeper's own pre-computed point totals and draft rankings ride along in the same `stats`
-// object but aren't stats a league scores — drop them so nothing could ever score them by accident.
+// object but aren't stats a league scores â€” drop them so nothing could ever score them by accident.
 const NON_STAT_KEYS = new Set(["pts_ppr", "pts_half_ppr", "pts_std", "pts_idp", "gp"]);
 
 function isScoreableStatKey(statKey: string): boolean {
@@ -50,7 +50,7 @@ function isScoreableStatKey(statKey: string): boolean {
 }
 
 // Sleeper's stat keys already match the app's canonical keys (the same ones league scoring
-// settings use), so this is a pass-through of every scoreable stat rather than a translation —
+// settings use), so this is a pass-through of every scoreable stat rather than a translation â€”
 // which is what lets kickers, defenses, 2-point conversions and bonuses score at all.
 function toStatLine(stats: SleeperProjectionStats): ProjectedStatLine {
   const statLine: ProjectedStatLine = {};
