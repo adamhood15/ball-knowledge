@@ -7,17 +7,23 @@ import type { WeeklyProjectionsCache } from "@/lib/projections/CachedPlayerProje
 // just slightly-stale point projections.
 const WEEKLY_PROJECTIONS_TTL_SECONDS = 6 * 60 * 60;
 
+// Bump whenever the cached WeeklyPlayerProjection shape changes, so entries written in the old
+// shape are never read back as if they were current. v2: stat lines carry every scoreable stat
+// (kicking, defense, 2-pt, bonuses) instead of 9 fixed offensive stats — reading a v1 entry would
+// keep valuing kickers and defenses at 0 until it expired.
+const CACHE_SHAPE_VERSION = "v2";
+
 // Upstash's free/pay-as-you-go plans cap a single request at 10MB; one league-wide week's worth
 // of small per-player entries comfortably fits in one pipeline, but batching keeps this safe if
 // the player pool grows (and avoids one enormous request either way).
 const POPULATE_BATCH_SIZE = 300;
 
 function populatedMarkerKey(season: string, week: number): string {
-  return `projections:sleeper:populated:${season}:${week}`;
+  return `projections:sleeper:${CACHE_SHAPE_VERSION}:populated:${season}:${week}`;
 }
 
 function playerKey(season: string, week: number, externalPlayerId: string): string {
-  return `projections:sleeper:${season}:${week}:${externalPlayerId}`;
+  return `projections:sleeper:${CACHE_SHAPE_VERSION}:${season}:${week}:${externalPlayerId}`;
 }
 
 export function createUpstashWeeklyProjectionsCache(): WeeklyProjectionsCache {

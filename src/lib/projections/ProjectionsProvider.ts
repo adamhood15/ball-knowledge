@@ -1,20 +1,12 @@
 export type InjuryRiskLevel = "HEALTHY" | "QUESTIONABLE" | "OUT";
 
-// Canonical, provider-agnostic stat categories using the same Sleeper-anchored stat keys the
-// rest of the app already stores scoring settings under (see scoringStatLabels.ts) â€” so the
-// valuation engine's scoring stage can score a projection against a league's scoringSettings
-// without any provider-specific key translation.
-export interface ProjectedStatLine {
-  pass_yd: number;
-  pass_td: number;
-  pass_int: number;
-  rush_yd: number;
-  rush_td: number;
-  fum_lost: number;
-  rec: number;
-  rec_yd: number;
-  rec_td: number;
-}
+// One player's projected stats for one week, keyed by the same Sleeper-anchored stat keys the
+// rest of the app stores league scoring settings under (see scoringStatLabels.ts) — e.g.
+// `pass_yd`, `rec`, `fgm_50p`, `sack`, `pts_allow_14_20`. Deliberately open-ended rather than a
+// fixed list: which stats matter depends on each league's scoring settings (kickers, defenses,
+// 2-point conversions, bonuses), so the scoring stage scores every stat present against the
+// league's matching setting, and a stat absent from a projection simply counts as 0.
+export type ProjectedStatLine = Record<string, number>;
 
 export interface WeeklyPlayerProjection {
   externalPlayerId: string;
