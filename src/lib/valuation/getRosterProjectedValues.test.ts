@@ -85,6 +85,40 @@ describe("getRosterProjectedValues", () => {
     expect(values.has("not-in-any-fixture")).toBe(false);
   });
 
+  it("applies no injury discount of its own — Sleeper's projections already account for availability", async () => {
+    // Sleeper zeroes out a player's projection for weeks they're expected to miss, so a flagged
+    // player who still has points projected is expected to play: count those points as-is.
+    const injuredProjectionFor = (week: number, injuryRisk: WeeklyPlayerProjection["injuryRisk"]) => ({
+      ...projectionFor("questionable", week),
+      injuryRisk,
+    });
+    const lookup = fakeLookup({
+      healthy: { 17: projectionFor("healthy", 17), 18: projectionFor("healthy", 18) },
+      questionable: { 17: injuredProjectionFor(17, "QUESTIONABLE"), 18: injuredProjectionFor(18, "QUESTIONABLE") },
+      out: {
+        17: { ...injuredProjectionFor(17, "OUT"), externalPlayerId: "out" },
+        18: { ...injuredProjectionFor(18, "OUT"), externalPlayerId: "out" },
+      },
+    });
+
+    const values = await getRosterProjectedValues({
+      players: [
+        { canonicalPlayerId: "healthy", position: "WR", byeWeek: null },
+        { canonicalPlayerId: "questionable", position: "WR", byeWeek: null },
+        { canonicalPlayerId: "out", position: "WR", byeWeek: null },
+      ],
+      scoringSettings: SCORING_SETTINGS,
+      currentWeek: 17,
+      season: "2026",
+      projectionsLookup: lookup,
+    });
+
+    // 14 points per week (see the per-week math above) x 2 weeks, identical regardless of status.
+    expect(values.get("healthy")).toBeCloseTo(28, 5);
+    expect(values.get("questionable")).toBeCloseTo(28, 5);
+    expect(values.get("out")).toBeCloseTo(28, 5);
+  });
+
   it("excludes the player's own bye week from the sum", async () => {
     const lookup = fakeLookup({ "1": { 9: projectionFor("1", 9), 10: projectionFor("1", 10) } });
 

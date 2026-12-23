@@ -33,7 +33,6 @@ describe("getPlayerProjectedValue", () => {
       weeklyStatLines: [wrWeekStatLine(), wrWeekStatLine(), wrWeekStatLine()],
       scoringSettings: { ...BASE_SCORING_SETTINGS, rec: 1 },
       position: "WR",
-      injuryRisk: "HEALTHY",
     });
 
     // Each week: 50*0.1 (yards) + 5*1 (PPR) = 10. Three weeks = 30.
@@ -46,19 +45,16 @@ describe("getPlayerProjectedValue", () => {
       weeklyStatLines,
       scoringSettings: { ...BASE_SCORING_SETTINGS, rec: 0 },
       position: "WR",
-      injuryRisk: "HEALTHY",
     });
     const halfPpr = getPlayerProjectedValue({
       weeklyStatLines,
       scoringSettings: { ...BASE_SCORING_SETTINGS, rec: 0.5 },
       position: "WR",
-      injuryRisk: "HEALTHY",
     });
     const fullPpr = getPlayerProjectedValue({
       weeklyStatLines,
       scoringSettings: { ...BASE_SCORING_SETTINGS, rec: 1 },
       position: "WR",
-      injuryRisk: "HEALTHY",
     });
 
     expect(standard).toBeLessThan(halfPpr);
@@ -73,28 +69,14 @@ describe("getPlayerProjectedValue", () => {
       weeklyStatLines,
       scoringSettings,
       position: "TE",
-      injuryRisk: "HEALTHY",
     });
     const wrValue = getPlayerProjectedValue({
       weeklyStatLines,
       scoringSettings,
       position: "WR",
-      injuryRisk: "HEALTHY",
     });
 
     expect(teValue).toBeGreaterThan(wrValue);
-  });
-
-  it("discounts a currently-injured player's value relative to an identical healthy player", () => {
-    const weeklyStatLines = [wrWeekStatLine()];
-    const scoringSettings = { ...BASE_SCORING_SETTINGS, rec: 1 };
-
-    const healthyValue = getPlayerProjectedValue({ weeklyStatLines, scoringSettings, position: "WR", injuryRisk: "HEALTHY" });
-    const questionableValue = getPlayerProjectedValue({ weeklyStatLines, scoringSettings, position: "WR", injuryRisk: "QUESTIONABLE" });
-    const outValue = getPlayerProjectedValue({ weeklyStatLines, scoringSettings, position: "WR", injuryRisk: "OUT" });
-
-    expect(questionableValue).toBeLessThan(healthyValue);
-    expect(outValue).toBeLessThan(questionableValue);
   });
 
   it("returns zero when there are no remaining weeks to sum", () => {
@@ -102,7 +84,6 @@ describe("getPlayerProjectedValue", () => {
       weeklyStatLines: [],
       scoringSettings: { ...BASE_SCORING_SETTINGS, rec: 1 },
       position: "WR",
-      injuryRisk: "HEALTHY",
     });
 
     expect(value).toBe(0);

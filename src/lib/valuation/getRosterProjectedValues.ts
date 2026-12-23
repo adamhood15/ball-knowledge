@@ -1,4 +1,4 @@
-import type { InjuryRiskLevel, ProjectedStatLine, WeeklyPlayerProjection } from "@/lib/projections/ProjectionsProvider";
+import type { ProjectedStatLine, WeeklyPlayerProjection } from "@/lib/projections/ProjectionsProvider";
 import type { PlayerProjectionsLookup } from "@/lib/projections/PlayerProjectionsLookup";
 import { getPlayerProjectedValue } from "@/lib/valuation/getPlayerProjectedValue";
 import { getRemainingWeekNumbers } from "@/lib/valuation/getRemainingWeekNumbers";
@@ -58,26 +58,23 @@ export async function getRosterProjectedValues({
   for (const player of players) {
     const remainingWeeks = remainingWeeksByCanonicalId.get(player.canonicalPlayerId)!;
     const weeklyStatLines: ProjectedStatLine[] = [];
-    let latestInjuryRisk: InjuryRiskLevel = "HEALTHY";
     let projectedPosition: string | undefined;
 
     for (const week of remainingWeeks) {
       const projection = projectionByPlayerIdForWeek.get(week)?.get(player.canonicalPlayerId);
       if (!projection) continue;
       weeklyStatLines.push(projection.statLine);
-      latestInjuryRisk = projection.injuryRisk;
       projectedPosition = projection.position;
     }
 
     if (weeklyStatLines.length === 0) continue;
 
-    const value = getPlayerProjectedValue({
+    const projectedValue = getPlayerProjectedValue({
       weeklyStatLines,
       scoringSettings,
       position: player.position ?? projectedPosition!,
-      injuryRisk: latestInjuryRisk,
     });
-    projectedValueByCanonicalId.set(player.canonicalPlayerId, value);
+    projectedValueByCanonicalId.set(player.canonicalPlayerId, projectedValue);
   }
 
   return projectedValueByCanonicalId;
