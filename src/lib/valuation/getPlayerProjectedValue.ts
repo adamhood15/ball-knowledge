@@ -22,3 +22,29 @@ export function getPlayerProjectedValue({
     0,
   );
 }
+
+export interface PlayerProjectedWeeksSummary {
+  /** League-adjusted projected points summed over every remaining week the player is projected for. */
+  projectedValue: number;
+  /** projectedValue averaged over those same weeks (bye weeks excluded, not counted as zeros). */
+  projectedPointsPerWeek: number;
+}
+
+/**
+ * The one shared definition of a player's rest-of-season value and weekly rate. A roster's badges
+ * and the league-wide position rankings they're compared against both go through this, so a
+ * rostered player is always ranked against an identically-computed version of themselves.
+ */
+export function summarizePlayerProjectedWeeks({
+  weeklyStatLines,
+  scoringSettings,
+  position,
+}: {
+  weeklyStatLines: ProjectedStatLine[];
+  scoringSettings: Record<string, number>;
+  position: string;
+}): PlayerProjectedWeeksSummary | null {
+  if (weeklyStatLines.length === 0) return null;
+  const projectedValue = getPlayerProjectedValue({ weeklyStatLines, scoringSettings, position });
+  return { projectedValue, projectedPointsPerWeek: projectedValue / weeklyStatLines.length };
+}

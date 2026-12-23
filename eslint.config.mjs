@@ -19,11 +19,17 @@ const eslintConfig = defineConfig([
   // which once made every roster-page navigation take ~11 seconds (see CachedPlayerProjectionsLookup).
   // Only the cache wrapper and the provider's own test are allowed to touch it directly; every
   // other call site should depend on createSleeperPlayerProjectionsLookup()/PlayerProjectionsLookup.
+  //
+  // One deliberate exception: refreshLeaguePositionRankings genuinely needs every player's
+  // projections (it ranks the whole NFL at each position). It only ever runs out of band via
+  // after(), never on a request path, and it caches only a few hundred numbers per league rather
+  // than the bulk payload — the bulk read never reaches a page render.
   {
     files: ["src/**/*.{ts,tsx}"],
     ignores: [
       "src/lib/projections/CachedPlayerProjectionsLookup.ts",
       "src/lib/projections/sleeper/SleeperProjectionsProvider.test.ts",
+      "src/lib/leagueSync/positionRankings/refreshLeaguePositionRankings.ts",
     ],
     rules: {
       "no-restricted-imports": [

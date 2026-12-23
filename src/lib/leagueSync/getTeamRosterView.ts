@@ -54,6 +54,8 @@ export async function getTeamRosterView({
         // function stays independent of the Sleeper projections dependency and league scoring settings.
         projectedValue: null,
         projectedPointsPerWeek: null,
+        positionRank: null,
+        positionTier: null,
         rosterSlot: rosterPlayer.rosterSlot,
       };
     }),

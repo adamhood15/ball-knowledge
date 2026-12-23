@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getPlayerProjectedValue } from "@/lib/valuation/getPlayerProjectedValue";
+import { getPlayerProjectedValue, summarizePlayerProjectedWeeks } from "@/lib/valuation/getPlayerProjectedValue";
 import type { ProjectedStatLine } from "@/lib/projections/ProjectionsProvider";
 
 const BASE_SCORING_SETTINGS: Record<string, number> = {
@@ -87,5 +87,25 @@ describe("getPlayerProjectedValue", () => {
     });
 
     expect(value).toBe(0);
+  });
+});
+
+describe("summarizePlayerProjectedWeeks", () => {
+  it("returns the rest-of-season total and its average per projected week", () => {
+    const summary = summarizePlayerProjectedWeeks({
+      weeklyStatLines: [wrWeekStatLine(), wrWeekStatLine(), wrWeekStatLine()],
+      scoringSettings: { ...BASE_SCORING_SETTINGS, rec: 1 },
+      position: "WR",
+    });
+
+    // 10 points per week (see the first test above) x 3 weeks.
+    expect(summary?.projectedValue).toBeCloseTo(30, 5);
+    expect(summary?.projectedPointsPerWeek).toBeCloseTo(10, 5);
+  });
+
+  it("returns null when the player has no projected weeks at all, rather than dividing by zero", () => {
+    expect(
+      summarizePlayerProjectedWeeks({ weeklyStatLines: [], scoringSettings: BASE_SCORING_SETTINGS, position: "WR" }),
+    ).toBeNull();
   });
 });

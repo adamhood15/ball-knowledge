@@ -1,8 +1,14 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { TeamRosterPlayer } from "@/components/leagues/TeamRosterCard";
+import { readLeaguePositionRankingsForPage } from "@/lib/leagueSync/positionRankings/readLeaguePositionRankingsForPage";
 import { createSleeperPlayerProjectionsLookup } from "@/lib/projections/CachedPlayerProjectionsLookup";
 import { getCurrentNflSeason, getCurrentNflWeek } from "@/lib/providers/league/sleeper/sleeperUserLookup";
 import { getRosterProjectedValues } from "@/lib/valuation/getRosterProjectedValues";
+import {
+  placePlayerInPositionRankings,
+  type LeaguePositionRankings,
+  type PlayerPositionPlacement,
+} from "@/lib/valuation/positionTiers/leaguePositionRankings";
 
 export interface RosterWithProjectedValues {
   players: TeamRosterPlayer[];
@@ -42,25 +48,32 @@ export async function attachProjectedValuesToRoster({
 
     const projectionsLookup = createSleeperPlayerProjectionsLookup();
 
-    const projectedValueByCanonicalId = await getRosterProjectedValues({
-      players: players.map((player) => ({
-        canonicalPlayerId: player.canonicalPlayerId,
-        position: player.position,
-        byeWeek: player.byeWeek,
-      })),
-      scoringSettings,
-      currentWeek,
-      season,
-      projectionsLookup,
-    });
+    // Independent reads: this roster's own projections, and the league's small cached rankings
+    // (which never throws — tier colors are an enhancement, not something to fail the page over).
+    const [projectedValueByCanonicalId, leaguePositionRankings] = await Promise.all([
+      getRosterProjectedValues({
+        players: players.map((player) => ({
+          canonicalPlayerId: player.canonicalPlayerId,
+          position: player.position,
+          byeWeek: player.byeWeek,
+        })),
+        scoringSettings,
+        currentWeek,
+        season,
+        projectionsLookup,
+      }),
+      readLeaguePositionRankingsForPage({ leagueId, season, currentWeek }),
+    ]);
 
     return {
       players: players.map((player) => {
         const playerProjectedValue = projectedValueByCanonicalId.get(player.canonicalPlayerId);
+        const projectedPointsPerWeek = playerProjectedValue?.projectedPointsPerWeek ?? null;
         return {
           ...player,
           projectedValue: playerProjectedValue?.projectedValue ?? null,
-          projectedPointsPerWeek: playerProjectedValue?.projectedPointsPerWeek ?? null,
+          projectedPointsPerWeek,
+          ...placeRosterPlayer(player.canonicalPlayerId, projectedPointsPerWeek, player.position, leaguePositionRankings),
         };
       }),
       projectionsUnavailable: false,
@@ -69,4 +82,19 @@ export async function attachProjectedValuesToRoster({
     console.error("Failed to fetch roster projected values, showing the roster without them:", error);
     return { players, projectionsUnavailable: true };
   }
+}
+
+const UNPLACED: PlayerPositionPlacement = { positionRank: null, positionTier: null };
+
+function placeRosterPlayer(
+  canonicalPlayerId: string,
+  projectedPointsPerWeek: number | null,
+  position: string | null,
+  leaguePositionRankings: LeaguePositionRankings | null,
+): PlayerPositionPlacement {
+  if (projectedPointsPerWeek === null || position === null || leaguePositionRankings === null) return UNPLACED;
+  return placePlayerInPositionRankings(
+    { playerId: canonicalPlayerId, projectedPointsPerWeek, position },
+    leaguePositionRankings,
+  );
 }

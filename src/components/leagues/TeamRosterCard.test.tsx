@@ -10,6 +10,8 @@ const player = (overrides: Partial<TeamRosterPlayer> & Pick<TeamRosterPlayer, "c
   byeWeek: 10,
   projectedValue: null,
   projectedPointsPerWeek: null,
+  positionRank: null,
+  positionTier: null,
   rosterSlot: "QB",
   injuryStatus: null,
   ...overrides,
@@ -113,36 +115,105 @@ describe("TeamRosterCard", () => {
     );
   });
 
-  it("shows the real projected value inside the color-coded value badge", () => {
+  it("shows the real projected value and the player's position rank inside the value badge", () => {
     render(
       <TeamRosterCard
-        players={[player({ canonicalPlayerId: "100", projectedValue: 142.34, projectedPointsPerWeek: 20.3 })]}
+        players={[
+          player({
+            canonicalPlayerId: "100",
+            position: "RB",
+            projectedValue: 142.34,
+            projectedPointsPerWeek: 20.3,
+            positionRank: 3,
+            positionTier: "elite",
+          }),
+        ]}
       />,
     );
 
     const valueBadge = screen.getByTestId("player-value-score");
     expect(valueBadge).toHaveTextContent("142.3");
-    // Colored by points per week (20.3 is starter-level), not by the rest-of-season total.
-    expect(valueBadge.className).toContain("green");
+    // The rank is spelled out so the tier never relies on color alone.
+    expect(valueBadge).toHaveTextContent("RB #3");
     // One value per row: no separate plain-text value next to the badge any more.
     expect(screen.queryByTestId("player-projected-value")).not.toBeInTheDocument();
   });
 
-  it("colors each player's badge by their own projected points per week", () => {
+  it("colors each badge by the player's tier at their position, from blue (top 5) down to red", () => {
+    const tiersBestToWorst = ["elite", "high", "starter", "replacement", "depth", "low"] as const;
+    render(
+      <TeamRosterCard
+        players={tiersBestToWorst.map((positionTier, tierIndex) =>
+          player({
+            canonicalPlayerId: `tier-${tierIndex}`,
+            projectedValue: 50 - tierIndex,
+            projectedPointsPerWeek: 15 - tierIndex,
+            positionRank: tierIndex * 10 + 1,
+            positionTier,
+          }),
+        )}
+      />,
+    );
+
+    const badgeColorClasses = screen
+      .getAllByTestId("player-value-score")
+      .map((valueBadge) => valueBadge.className.match(/bg-(blue|green|lime|yellow|orange|red)-\d+/)?.[1]);
+    expect(badgeColorClasses).toEqual(["blue", "green", "lime", "yellow", "orange", "red"]);
+  });
+
+  it("describes the tier in words for screen readers, not just by color", () => {
     render(
       <TeamRosterCard
         players={[
-          player({ canonicalPlayerId: "100", projectedValue: 60, projectedPointsPerWeek: 20 }),
-          player({ canonicalPlayerId: "101", projectedValue: 33, projectedPointsPerWeek: 11 }),
-          player({ canonicalPlayerId: "102", projectedValue: 9, projectedPointsPerWeek: 3 }),
+          player({
+            canonicalPlayerId: "100",
+            position: "QB",
+            projectedValue: 85.1,
+            projectedPointsPerWeek: 28.4,
+            positionRank: 2,
+            positionTier: "elite",
+          }),
         ]}
       />,
     );
 
-    const [highBadge, mediumBadge, lowBadge] = screen.getAllByTestId("player-value-score");
-    expect(highBadge.className).toContain("green");
-    expect(mediumBadge.className).toContain("yellow");
-    expect(lowBadge.className).toContain("red");
+    expect(screen.getByTestId("player-value-score")).toHaveAccessibleName(
+      "Projected value 85.1, QB rank 2, top 5 at position, 28.4 points per week",
+    );
+  });
+
+  it("labels a bottom-tier player below every ranked player by position only, without a made-up rank", () => {
+    render(
+      <TeamRosterCard
+        players={[
+          player({
+            canonicalPlayerId: "100",
+            position: "WR",
+            projectedValue: 9,
+            projectedPointsPerWeek: 3,
+            positionRank: null,
+            positionTier: "low",
+          }),
+        ]}
+      />,
+    );
+
+    const valueBadge = screen.getByTestId("player-value-score");
+    expect(valueBadge).toHaveTextContent("WR");
+    expect(valueBadge).not.toHaveTextContent("#");
+    expect(valueBadge.className).toContain("bg-red");
+  });
+
+  it("shows the value in a neutral, uncolored badge while the league's rankings are still being built", () => {
+    render(
+      <TeamRosterCard
+        players={[player({ canonicalPlayerId: "100", projectedValue: 60, projectedPointsPerWeek: 20 })]}
+      />,
+    );
+
+    const valueBadge = screen.getByTestId("player-value-score");
+    expect(valueBadge).toHaveTextContent("60.0");
+    expect(valueBadge.className).not.toMatch(/bg-(blue|green|lime|yellow|orange|red)-/);
   });
 
   it("shows the player's injury designation as a short badge when they have one", () => {

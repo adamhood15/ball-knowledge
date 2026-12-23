@@ -1,6 +1,9 @@
 import type { ProjectedStatLine, WeeklyPlayerProjection } from "@/lib/projections/ProjectionsProvider";
 import type { PlayerProjectionsLookup } from "@/lib/projections/PlayerProjectionsLookup";
-import { getPlayerProjectedValue } from "@/lib/valuation/getPlayerProjectedValue";
+import {
+  summarizePlayerProjectedWeeks,
+  type PlayerProjectedWeeksSummary,
+} from "@/lib/valuation/getPlayerProjectedValue";
 import { getRemainingWeekNumbers } from "@/lib/valuation/getRemainingWeekNumbers";
 
 export interface RosterPlayerForValuation {
@@ -9,12 +12,7 @@ export interface RosterPlayerForValuation {
   byeWeek: number | null;
 }
 
-export interface RosterPlayerProjectedValue {
-  /** League-adjusted projected points summed over every remaining week the player is projected for. */
-  projectedValue: number;
-  /** projectedValue averaged over those same weeks (bye weeks excluded, not counted as zeros). */
-  projectedPointsPerWeek: number;
-}
+export type RosterPlayerProjectedValue = PlayerProjectedWeeksSummary;
 
 /**
  * Resolves real projected values for a specific roster's players only, fetched fresh on each
@@ -74,17 +72,12 @@ export async function getRosterProjectedValues({
       projectedPosition = projection.position;
     }
 
-    if (weeklyStatLines.length === 0) continue;
-
-    const projectedValue = getPlayerProjectedValue({
+    const projectedWeeksSummary = summarizePlayerProjectedWeeks({
       weeklyStatLines,
       scoringSettings,
-      position: player.position ?? projectedPosition!,
+      position: player.position ?? projectedPosition ?? "",
     });
-    projectedValueByCanonicalId.set(player.canonicalPlayerId, {
-      projectedValue,
-      projectedPointsPerWeek: projectedValue / weeklyStatLines.length,
-    });
+    if (projectedWeeksSummary) projectedValueByCanonicalId.set(player.canonicalPlayerId, projectedWeeksSummary);
   }
 
   return projectedValueByCanonicalId;

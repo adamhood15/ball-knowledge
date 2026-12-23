@@ -1,9 +1,14 @@
 import { PlayerHeadshot } from "@/components/leagues/PlayerHeadshot";
 import { getPositionColorClasses } from "@/lib/design/positionColors";
-import { getProjectedValueColorClasses } from "@/lib/design/valueScoreColors";
+import {
+  POSITION_TIER_BADGE_CLASSES,
+  POSITION_TIER_DESCRIPTIONS,
+  UNTIERED_BADGE_CLASSES,
+} from "@/lib/design/positionTierColors";
 import { injuryStatusBadgeLabel } from "@/lib/injuries/injuryStatusBadgeLabel";
 import { injuryStatusBadgeClasses } from "@/lib/injuries/injuryStatusBadgeStyle";
 import { playerImageUrl } from "@/lib/providers/league/sleeper/playerImageUrl";
+import type { PositionTier } from "@/lib/valuation/positionTiers/positionTier";
 
 export interface TeamRosterPlayer {
   canonicalPlayerId: string;
@@ -17,9 +22,13 @@ export interface TeamRosterPlayer {
   /** Real league-adjusted rest-of-season projected value (Phase 3's valuation engine), or null
    * when no Sleeper projection was found for this player. */
   projectedValue: number | null;
-  /** projectedValue averaged per projected week — drives the value badge's color, since unlike
-   * the season total it means the same thing in any week of the season. */
+  /** projectedValue averaged per projected week — what a player is ranked by at their position. */
   projectedPointsPerWeek: number | null;
+  /** 1-based rank at their position across the whole NFL under this league's scoring, or null when
+   * the league hasn't been ranked yet or the player is below every ranked player. */
+  positionRank: number | null;
+  /** Tier at their position (drives the badge color), or null before the league has been ranked. */
+  positionTier: PositionTier | null;
   /** The league's starting slot this player fills (e.g. "QB", "FLEX"), or null if benched. */
   rosterSlot: string | null;
 }
@@ -27,18 +36,39 @@ export interface TeamRosterPlayer {
 function ProjectedValueBadge({
   projectedValue,
   projectedPointsPerWeek,
+  position,
+  positionRank,
+  positionTier,
 }: {
   projectedValue: number;
   projectedPointsPerWeek: number;
+  position: string | null;
+  positionRank: number | null;
+  positionTier: PositionTier | null;
 }) {
-  const badgeColors = getProjectedValueColorClasses(projectedPointsPerWeek);
+  const badgeColorClasses = positionTier ? POSITION_TIER_BADGE_CLASSES[positionTier] : UNTIERED_BADGE_CLASSES;
+  // Shown only once the league is ranked; a bottom-tier player below every ranked player gets the
+  // position alone rather than an invented rank number.
+  const positionRankLabel = positionTier && position ? `${position}${positionRank ? ` #${positionRank}` : ""}` : null;
+  const accessibleDescription = [
+    `Projected value ${projectedValue.toFixed(1)}`,
+    positionRank && position ? `${position} rank ${positionRank}` : null,
+    positionTier ? POSITION_TIER_DESCRIPTIONS[positionTier] : null,
+    `${projectedPointsPerWeek.toFixed(1)} points per week`,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
   return (
     <span
       data-testid="player-value-score"
-      title={`${projectedPointsPerWeek.toFixed(1)} projected points per week`}
-      className={`flex-shrink-0 rounded-none border ${badgeColors.border} px-2 py-1 text-xs font-semibold tabular-nums ${badgeColors.background} ${badgeColors.text}`}
+      role="img"
+      aria-label={accessibleDescription}
+      title={accessibleDescription}
+      className={`flex min-w-[3.25rem] flex-shrink-0 flex-col items-center rounded-none border px-1.5 py-0.5 tabular-nums leading-tight shadow-[2px_2px_0_0_var(--color-neutral-shadow)] ${badgeColorClasses}`}
     >
-      {projectedValue.toFixed(1)}
+      <span className="text-xs font-semibold">{projectedValue.toFixed(1)}</span>
+      {positionRankLabel ? <span className="text-[10px] font-medium">{positionRankLabel}</span> : null}
     </span>
   );
 }
@@ -83,6 +113,9 @@ function PlayerRow({ player, slotLabel }: { player: TeamRosterPlayer; slotLabel:
         <ProjectedValueBadge
           projectedValue={player.projectedValue}
           projectedPointsPerWeek={player.projectedPointsPerWeek}
+          position={player.position}
+          positionRank={player.positionRank}
+          positionTier={player.positionTier}
         />
       ) : null}
     </div>
