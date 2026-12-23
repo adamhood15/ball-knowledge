@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { TeamRosterCard, type TeamRosterPlayer } from "@/components/leagues/TeamRosterCard";
-import { getDummyValueScore } from "@/lib/design/dummyPlayerStats";
 import { getPositionColorClasses } from "@/lib/design/positionColors";
 
 const player = (overrides: Partial<TeamRosterPlayer> & Pick<TeamRosterPlayer, "canonicalPlayerId">): TeamRosterPlayer => ({
@@ -10,6 +9,7 @@ const player = (overrides: Partial<TeamRosterPlayer> & Pick<TeamRosterPlayer, "c
   nflTeam: "KC",
   byeWeek: 10,
   projectedValue: null,
+  projectedPointsPerWeek: null,
   rosterSlot: "QB",
   injuryStatus: null,
   ...overrides,
@@ -104,27 +104,45 @@ describe("TeamRosterCard", () => {
     expect(row).not.toHaveTextContent("Bye");
   });
 
-  it("shows a headshot and a color-coded dummy value score per player", () => {
+  it("shows a player headshot", () => {
     render(<TeamRosterCard players={[player({ canonicalPlayerId: "100" })]} />);
 
     expect(screen.getByTestId("player-headshot-image")).toHaveAttribute(
       "src",
       "https://sleepercdn.com/content/nfl/players/thumb/100.jpg",
     );
-    expect(screen.getByTestId("player-value-score")).toHaveTextContent(String(getDummyValueScore("100")));
   });
 
-  it("shows the real projected value to the left of the placeholder value score when available", () => {
-    render(<TeamRosterCard players={[player({ canonicalPlayerId: "100", projectedValue: 142.34 })]} />);
+  it("shows the real projected value inside the color-coded value badge", () => {
+    render(
+      <TeamRosterCard
+        players={[player({ canonicalPlayerId: "100", projectedValue: 142.34, projectedPointsPerWeek: 20.3 })]}
+      />,
+    );
 
-    const row = screen.getByTestId("roster-player-row");
-    const projectedValueEl = screen.getByTestId("player-projected-value");
-    const valueScoreEl = screen.getByTestId("player-value-score");
+    const valueBadge = screen.getByTestId("player-value-score");
+    expect(valueBadge).toHaveTextContent("142.3");
+    // Colored by points per week (20.3 is starter-level), not by the rest-of-season total.
+    expect(valueBadge.className).toContain("green");
+    // One value per row: no separate plain-text value next to the badge any more.
+    expect(screen.queryByTestId("player-projected-value")).not.toBeInTheDocument();
+  });
 
-    expect(projectedValueEl).toHaveTextContent("142.3");
-    // "to the left of" == earlier in DOM order within the row, given the row's left-to-right flex layout.
-    const rowChildrenPosition = Array.from(row.querySelectorAll("*"));
-    expect(rowChildrenPosition.indexOf(projectedValueEl)).toBeLessThan(rowChildrenPosition.indexOf(valueScoreEl));
+  it("colors each player's badge by their own projected points per week", () => {
+    render(
+      <TeamRosterCard
+        players={[
+          player({ canonicalPlayerId: "100", projectedValue: 60, projectedPointsPerWeek: 20 }),
+          player({ canonicalPlayerId: "101", projectedValue: 33, projectedPointsPerWeek: 11 }),
+          player({ canonicalPlayerId: "102", projectedValue: 9, projectedPointsPerWeek: 3 }),
+        ]}
+      />,
+    );
+
+    const [highBadge, mediumBadge, lowBadge] = screen.getAllByTestId("player-value-score");
+    expect(highBadge.className).toContain("green");
+    expect(mediumBadge.className).toContain("yellow");
+    expect(lowBadge.className).toContain("red");
   });
 
   it("shows the player's injury designation as a short badge when they have one", () => {
@@ -169,10 +187,10 @@ describe("TeamRosterCard", () => {
     expect(screen.queryByTestId("player-injury-status")).not.toBeInTheDocument();
   });
 
-  it("shows nothing for the projected value when it isn't available yet, rather than a blank badge", () => {
+  it("shows no value badge when the projected value isn't available, rather than a blank or fake one", () => {
     render(<TeamRosterCard players={[player({ canonicalPlayerId: "100", projectedValue: null })]} />);
 
-    expect(screen.queryByTestId("player-projected-value")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("player-value-score")).not.toBeInTheDocument();
   });
 
   it("uses the team logo, not a player headshot, for a DEF roster entry", () => {

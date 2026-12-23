@@ -53,7 +53,7 @@ describe("getRosterProjectedValues", () => {
     });
 
     expect(values.has("90201")).toBe(true);
-    expect(values.get("90201")).toBeGreaterThan(0);
+    expect(values.get("90201")?.projectedValue).toBeGreaterThan(0);
   });
 
   it("sums real per-week stat lines rather than approximating from a single total", async () => {
@@ -68,7 +68,7 @@ describe("getRosterProjectedValues", () => {
     });
 
     // Each week: 60*0.1 + 5*1 + 0.5*6 = 6 + 5 + 3 = 14. Two weeks = 28.
-    expect(values.get("1")).toBeCloseTo(28, 5);
+    expect(values.get("1")?.projectedValue).toBeCloseTo(28, 5);
   });
 
   it("omits a roster player with no matching projection in any remaining week, rather than erroring", async () => {
@@ -124,9 +124,9 @@ describe("getRosterProjectedValues", () => {
 
     // Healthy: 14 + 14. Questionable: 12 (Sleeper's trimmed week) + 14 — slightly less, and not
     // 26 x 0.9. Out: 0 (missed week) + 14 (back next week) — not 14 x 0.65.
-    expect(values.get("healthy")).toBeCloseTo(28, 5);
-    expect(values.get("questionable")).toBeCloseTo(26, 5);
-    expect(values.get("out")).toBeCloseTo(14, 5);
+    expect(values.get("healthy")?.projectedValue).toBeCloseTo(28, 5);
+    expect(values.get("questionable")?.projectedValue).toBeCloseTo(26, 5);
+    expect(values.get("out")?.projectedValue).toBeCloseTo(14, 5);
   });
 
   it("excludes the player's own bye week from the sum", async () => {
@@ -141,7 +141,26 @@ describe("getRosterProjectedValues", () => {
     });
 
     // Week 9 is the bye — only week 10's points should count (14, per the per-week math above).
-    expect(values.get("1")).toBeCloseTo(14, 5);
+    expect(values.get("1")?.projectedValue).toBeCloseTo(14, 5);
+  });
+
+  it("reports points per week averaged over the weeks the player is actually projected for", async () => {
+    const lookup = fakeLookup({
+      "1": { 9: projectionFor("1", 9), 10: projectionFor("1", 10), 11: projectionFor("1", 11) },
+    });
+
+    const values = await getRosterProjectedValues({
+      players: [{ canonicalPlayerId: "1", position: "WR", byeWeek: 10 }],
+      scoringSettings: SCORING_SETTINGS,
+      currentWeek: 9,
+      season: "2026",
+      projectionsLookup: lookup,
+    });
+
+    // Weeks 9 and 11 count (10 is the bye): 28 points over 2 weeks = 14 per week. A bye week
+    // isn't averaged in as a zero, so a player's weekly rate doesn't dip just for having a bye.
+    expect(values.get("1")?.projectedValue).toBeCloseTo(28, 5);
+    expect(values.get("1")?.projectedPointsPerWeek).toBeCloseTo(14, 5);
   });
 
   it("calls the lookup once per distinct needed week, requesting only the players who need that week", async () => {

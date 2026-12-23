@@ -29,6 +29,7 @@ function fakePlayer(overrides: Partial<TeamRosterPlayer> = {}): TeamRosterPlayer
     byeWeek: null,
     injuryStatus: null,
     projectedValue: null,
+    projectedPointsPerWeek: null,
     rosterSlot: "WR",
     ...overrides,
   };
@@ -43,10 +44,12 @@ function fakePrisma(scoringSettings: Record<string, number> | null = {}): Pick<P
 }
 
 describe("attachProjectedValuesToRoster", () => {
-  it("attaches the resolved projected value to each matching player", async () => {
+  it("attaches the resolved projected value and points per week to each matching player", async () => {
     getCurrentNflWeekMock.mockResolvedValue(6);
     getCurrentNflSeasonMock.mockResolvedValue("2026");
-    getRosterProjectedValuesMock.mockResolvedValue(new Map([["1", 123.4]]));
+    getRosterProjectedValuesMock.mockResolvedValue(
+      new Map([["1", { projectedValue: 123.4, projectedPointsPerWeek: 10.28 }]]),
+    );
 
     const result = await attachProjectedValuesToRoster({
       leagueId: "league-1",
@@ -55,6 +58,7 @@ describe("attachProjectedValuesToRoster", () => {
     });
 
     expect(result.players[0].projectedValue).toBe(123.4);
+    expect(result.players[0].projectedPointsPerWeek).toBe(10.28);
     expect(result.projectionsUnavailable).toBe(false);
   });
 
@@ -70,6 +74,7 @@ describe("attachProjectedValuesToRoster", () => {
     });
 
     expect(result.players[0].projectedValue).toBeNull();
+    expect(result.players[0].projectedPointsPerWeek).toBeNull();
     // A player genuinely having no projection is not a fetch failure — no error for the user.
     expect(result.projectionsUnavailable).toBe(false);
   });

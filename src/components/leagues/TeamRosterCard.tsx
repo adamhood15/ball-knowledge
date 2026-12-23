@@ -1,7 +1,6 @@
 import { PlayerHeadshot } from "@/components/leagues/PlayerHeadshot";
-import { getDummyValueScore } from "@/lib/design/dummyPlayerStats";
 import { getPositionColorClasses } from "@/lib/design/positionColors";
-import { getValueScoreColorClasses } from "@/lib/design/valueScoreColors";
+import { getProjectedValueColorClasses } from "@/lib/design/valueScoreColors";
 import { injuryStatusBadgeLabel } from "@/lib/injuries/injuryStatusBadgeLabel";
 import { injuryStatusBadgeClasses } from "@/lib/injuries/injuryStatusBadgeStyle";
 import { playerImageUrl } from "@/lib/providers/league/sleeper/playerImageUrl";
@@ -15,17 +14,37 @@ export interface TeamRosterPlayer {
   byeWeek: number | null;
   /** Sleeper's current injury designation (e.g. "Questionable", "Out"), or null when healthy. */
   injuryStatus: string | null;
-  /** Real league-adjusted, risk-adjusted rest-of-season projected value (Phase 3's valuation
-   * engine), or null when no Sleeper projection was found for this player. */
+  /** Real league-adjusted rest-of-season projected value (Phase 3's valuation engine), or null
+   * when no Sleeper projection was found for this player. */
   projectedValue: number | null;
+  /** projectedValue averaged per projected week — drives the value badge's color, since unlike
+   * the season total it means the same thing in any week of the season. */
+  projectedPointsPerWeek: number | null;
   /** The league's starting slot this player fills (e.g. "QB", "FLEX"), or null if benched. */
   rosterSlot: string | null;
 }
 
+function ProjectedValueBadge({
+  projectedValue,
+  projectedPointsPerWeek,
+}: {
+  projectedValue: number;
+  projectedPointsPerWeek: number;
+}) {
+  const badgeColors = getProjectedValueColorClasses(projectedPointsPerWeek);
+  return (
+    <span
+      data-testid="player-value-score"
+      title={`${projectedPointsPerWeek.toFixed(1)} projected points per week`}
+      className={`flex-shrink-0 rounded-none border ${badgeColors.border} px-2 py-1 text-xs font-semibold tabular-nums ${badgeColors.background} ${badgeColors.text}`}
+    >
+      {projectedValue.toFixed(1)}
+    </span>
+  );
+}
+
 function PlayerRow({ player, slotLabel }: { player: TeamRosterPlayer; slotLabel: string }) {
   const displayName = player.name ?? `Unknown player (${player.canonicalPlayerId})`;
-  const valueScore = getDummyValueScore(player.canonicalPlayerId);
-  const valueScoreColors = getValueScoreColorClasses(valueScore);
   const positionColors = getPositionColorClasses(slotLabel);
   const injuryBadgeLabel = injuryStatusBadgeLabel(player.injuryStatus);
   const teamAndByeDetail = [
@@ -60,17 +79,12 @@ function PlayerRow({ player, slotLabel }: { player: TeamRosterPlayer; slotLabel:
           {teamAndByeDetail ? <span className="truncate text-muted-text">· {teamAndByeDetail}</span> : null}
         </span>
       </div>
-      {player.projectedValue != null ? (
-        <span data-testid="player-projected-value" className="flex-shrink-0 text-xs font-semibold text-body-text">
-          {player.projectedValue.toFixed(1)}
-        </span>
+      {player.projectedValue != null && player.projectedPointsPerWeek != null ? (
+        <ProjectedValueBadge
+          projectedValue={player.projectedValue}
+          projectedPointsPerWeek={player.projectedPointsPerWeek}
+        />
       ) : null}
-      <span
-        data-testid="player-value-score"
-        className={`flex-shrink-0 rounded-none border ${valueScoreColors.border} px-2 py-1 text-xs font-semibold ${valueScoreColors.background} ${valueScoreColors.text}`}
-      >
-        {valueScore}
-      </span>
     </div>
   );
 }

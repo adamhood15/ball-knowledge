@@ -4,8 +4,11 @@ export interface ValueScoreColorClasses {
   border: string;
 }
 
-const HIGH_SCORE_THRESHOLD = 70;
-const MEDIUM_SCORE_THRESHOLD = 40;
+// Thresholds are projected fantasy points per week, not the rest-of-season total: the total
+// shrinks as weeks run out, while a weekly rate means the same thing all season. 15+ is roughly
+// an every-week starter, under 8 is roughly bench depth.
+const HIGH_POINTS_PER_WEEK_THRESHOLD = 15;
+const MEDIUM_POINTS_PER_WEEK_THRESHOLD = 8;
 
 const HIGH: ValueScoreColorClasses = {
   background: "bg-green-500/15",
@@ -25,8 +28,8 @@ const LOW: ValueScoreColorClasses = {
   border: "border-red-500/40",
 };
 
-export function getValueScoreColorClasses(score: number): ValueScoreColorClasses {
-  if (score >= HIGH_SCORE_THRESHOLD) return HIGH;
-  if (score >= MEDIUM_SCORE_THRESHOLD) return MEDIUM;
+export function getProjectedValueColorClasses(projectedPointsPerWeek: number): ValueScoreColorClasses {
+  if (projectedPointsPerWeek >= HIGH_POINTS_PER_WEEK_THRESHOLD) return HIGH;
+  if (projectedPointsPerWeek >= MEDIUM_POINTS_PER_WEEK_THRESHOLD) return MEDIUM;
   return LOW;
 }

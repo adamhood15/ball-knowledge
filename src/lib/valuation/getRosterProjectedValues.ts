@@ -9,6 +9,13 @@ export interface RosterPlayerForValuation {
   byeWeek: number | null;
 }
 
+export interface RosterPlayerProjectedValue {
+  /** League-adjusted projected points summed over every remaining week the player is projected for. */
+  projectedValue: number;
+  /** projectedValue averaged over those same weeks (bye weeks excluded, not counted as zeros). */
+  projectedPointsPerWeek: number;
+}
+
 /**
  * Resolves real projected values for a specific roster's players only, fetched fresh on each
  * call rather than pre-computed for the whole league — this is meant to be called from a roster
@@ -31,7 +38,7 @@ export async function getRosterProjectedValues({
   currentWeek: number;
   season: string;
   projectionsLookup: PlayerProjectionsLookup;
-}): Promise<Map<string, number>> {
+}): Promise<Map<string, RosterPlayerProjectedValue>> {
   const remainingWeeksByCanonicalId = new Map<string, number[]>();
   const playerIdsNeededByWeek = new Map<number, Set<string>>();
   for (const player of players) {
@@ -54,7 +61,7 @@ export async function getRosterProjectedValues({
     }),
   );
 
-  const projectedValueByCanonicalId = new Map<string, number>();
+  const projectedValueByCanonicalId = new Map<string, RosterPlayerProjectedValue>();
   for (const player of players) {
     const remainingWeeks = remainingWeeksByCanonicalId.get(player.canonicalPlayerId)!;
     const weeklyStatLines: ProjectedStatLine[] = [];
@@ -74,7 +81,10 @@ export async function getRosterProjectedValues({
       scoringSettings,
       position: player.position ?? projectedPosition!,
     });
-    projectedValueByCanonicalId.set(player.canonicalPlayerId, projectedValue);
+    projectedValueByCanonicalId.set(player.canonicalPlayerId, {
+      projectedValue,
+      projectedPointsPerWeek: projectedValue / weeklyStatLines.length,
+    });
   }
 
   return projectedValueByCanonicalId;

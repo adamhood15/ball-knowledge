@@ -55,10 +55,14 @@ export async function attachProjectedValuesToRoster({
     });
 
     return {
-      players: players.map((player) => ({
-        ...player,
-        projectedValue: projectedValueByCanonicalId.get(player.canonicalPlayerId) ?? null,
-      })),
+      players: players.map((player) => {
+        const playerProjectedValue = projectedValueByCanonicalId.get(player.canonicalPlayerId);
+        return {
+          ...player,
+          projectedValue: playerProjectedValue?.projectedValue ?? null,
+          projectedPointsPerWeek: playerProjectedValue?.projectedPointsPerWeek ?? null,
+        };
+      }),
       projectionsUnavailable: false,
     };
   } catch (error) {
