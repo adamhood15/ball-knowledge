@@ -73,9 +73,9 @@ function ProjectedValueBadge({
   );
 }
 
-function PlayerRow({ player, slotLabel }: { player: TeamRosterPlayer; slotLabel: string }) {
+function PlayerRow({ player }: { player: TeamRosterPlayer }) {
   const displayName = player.name ?? `Unknown player (${player.canonicalPlayerId})`;
-  const positionColors = getPositionColorClasses(slotLabel);
+  const positionColors = getPositionColorClasses(player.position);
   const injuryBadgeLabel = injuryStatusBadgeLabel(player.injuryStatus);
   const teamAndByeDetail = [
     player.nflTeam,
@@ -85,13 +85,13 @@ function PlayerRow({ player, slotLabel }: { player: TeamRosterPlayer; slotLabel:
     .join(" · ");
 
   return (
-    <div
+    <li
       data-testid="roster-player-row"
-      className={`flex items-center gap-3 rounded-none border-2 px-3 py-2 shadow-[2px_2px_0_0_var(--color-neutral-shadow)] ${positionColors.background} ${positionColors.border}`}
+      className={`flex items-center gap-2 rounded-none border-2 px-2 py-1.5 shadow-[2px_2px_0_0_var(--color-neutral-shadow)] ${positionColors.background} ${positionColors.border}`}
     >
-      <PlayerHeadshot src={playerImageUrl(player)} />
+      <PlayerHeadshot src={playerImageUrl(player)} className="h-10! w-10!" />
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="flex min-w-0 items-center gap-2">
+        <span className="flex min-w-0 items-center gap-1.5">
           <span className="truncate text-sm text-body-text" data-testid="roster-player-name">
             {displayName}
           </span>
@@ -104,10 +104,7 @@ function PlayerRow({ player, slotLabel }: { player: TeamRosterPlayer; slotLabel:
             </span>
           ) : null}
         </span>
-        <span className="flex min-w-0 items-center gap-1 text-xs">
-          <span className={`flex-shrink-0 font-semibold ${positionColors.text}`}>{slotLabel}</span>
-          {teamAndByeDetail ? <span className="truncate text-muted-text">· {teamAndByeDetail}</span> : null}
-        </span>
+        {teamAndByeDetail ? <span className="truncate text-xs text-muted-text">{teamAndByeDetail}</span> : null}
       </div>
       {player.projectedValue != null && player.projectedPointsPerWeek != null ? (
         <ProjectedValueBadge
@@ -118,7 +115,64 @@ function PlayerRow({ player, slotLabel }: { player: TeamRosterPlayer; slotLabel:
           positionTier={player.positionTier}
         />
       ) : null}
-    </div>
+    </li>
+  );
+}
+
+const POSITION_GROUP_ORDER = ["QB", "RB", "WR", "TE", "K", "DEF"];
+const UNKNOWN_POSITION_GROUP = "Other";
+
+interface PositionGroup {
+  position: string;
+  players: TeamRosterPlayer[];
+}
+
+/** Groups the roster by position (standard positions first, in lineup order), each group sorted by
+ * projected value, highest first, with players who have no value yet at the end. */
+function groupRosterByPosition(players: TeamRosterPlayer[]): PositionGroup[] {
+  const playersByPosition = new Map<string, TeamRosterPlayer[]>();
+  for (const player of players) {
+    const positionGroupName = player.position ?? UNKNOWN_POSITION_GROUP;
+    playersByPosition.set(positionGroupName, [...(playersByPosition.get(positionGroupName) ?? []), player]);
+  }
+
+  const positionGroupRank = (position: string) => {
+    if (position === UNKNOWN_POSITION_GROUP) return Number.MAX_SAFE_INTEGER;
+    const standardPositionIndex = POSITION_GROUP_ORDER.indexOf(position);
+    return standardPositionIndex === -1 ? POSITION_GROUP_ORDER.length : standardPositionIndex;
+  };
+
+  return [...playersByPosition.keys()]
+    .sort((firstPosition, secondPosition) => positionGroupRank(firstPosition) - positionGroupRank(secondPosition))
+    .map((position) => ({
+      position,
+      players: playersByPosition
+        .get(position)!
+        .slice()
+        .sort(
+          (firstPlayer, secondPlayer) =>
+            (secondPlayer.projectedValue ?? Number.NEGATIVE_INFINITY) -
+            (firstPlayer.projectedValue ?? Number.NEGATIVE_INFINITY),
+        ),
+    }));
+}
+
+function PositionGroupSection({ positionGroup }: { positionGroup: PositionGroup }) {
+  const positionColors = getPositionColorClasses(positionGroup.position);
+  const headingId = `roster-position-${positionGroup.position}`;
+
+  return (
+    <section aria-labelledby={headingId} className="flex flex-col gap-2">
+      <h3 id={headingId} className={`flex items-baseline gap-2 border-b-2 pb-1 ${positionColors.border}`}>
+        <span className={`font-display text-sm tracking-wider ${positionColors.text}`}>{positionGroup.position}</span>
+        <span className="text-xs text-muted-text">{positionGroup.players.length}</span>
+      </h3>
+      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {positionGroup.players.map((player) => (
+          <PlayerRow key={player.canonicalPlayerId} player={player} />
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -132,11 +186,10 @@ export function TeamRosterCard({
   /** Set when projections couldn't be fetched, so the user sees why values are missing. */
   projectionsUnavailable?: boolean;
 }) {
-  const starters = players.filter((player) => player.rosterSlot !== null);
-  const bench = players.filter((player) => player.rosterSlot === null);
+  const positionGroups = groupRosterByPosition(players);
 
   return (
-    <div data-testid="roster-card" className="flex flex-col gap-2 bg-background p-4">
+    <div data-testid="roster-card" className="flex flex-col gap-5 bg-background p-4">
       {projectionsUnavailable ? (
         <p
           role="alert"
@@ -145,16 +198,8 @@ export function TeamRosterCard({
           {PROJECTIONS_UNAVAILABLE_MESSAGE}
         </p>
       ) : null}
-      {starters.map((player) => (
-        <PlayerRow key={player.canonicalPlayerId} player={player} slotLabel={player.rosterSlot!} />
-      ))}
-      {bench.length > 0 ? (
-        <div data-testid="bench-separator" className="pt-3 pb-1 text-xs uppercase tracking-wide text-muted-text">
-          Bench
-        </div>
-      ) : null}
-      {bench.map((player) => (
-        <PlayerRow key={player.canonicalPlayerId} player={player} slotLabel={player.position ?? "?"} />
+      {positionGroups.map((positionGroup) => (
+        <PositionGroupSection key={positionGroup.position} positionGroup={positionGroup} />
       ))}
     </div>
   );

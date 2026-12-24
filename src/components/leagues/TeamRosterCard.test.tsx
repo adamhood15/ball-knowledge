@@ -34,61 +34,94 @@ describe("TeamRosterCard", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("shows the roster slot and player name for starters, in slot order, no team-name heading", () => {
+  it("groups players under a heading per position, in QB, RB, WR, TE, K, DEF order", () => {
     render(
       <TeamRosterCard
         players={[
-          player({ canonicalPlayerId: "100", name: "Starter QB", position: "QB", nflTeam: "KC", rosterSlot: "QB" }),
-          player({ canonicalPlayerId: "101", name: "Starter Flex", position: "WR", nflTeam: "MIA", rosterSlot: "FLEX" }),
-          player({ canonicalPlayerId: "102", name: "Bench Guy", position: "RB", nflTeam: "SF", rosterSlot: null }),
+          player({ canonicalPlayerId: "1", name: "A Defense", position: "DEF" }),
+          player({ canonicalPlayerId: "2", name: "A Receiver", position: "WR" }),
+          player({ canonicalPlayerId: "3", name: "A Kicker", position: "K" }),
+          player({ canonicalPlayerId: "4", name: "A Quarterback", position: "QB" }),
+          player({ canonicalPlayerId: "5", name: "A Tight End", position: "TE" }),
+          player({ canonicalPlayerId: "6", name: "A Running Back", position: "RB" }),
+          player({ canonicalPlayerId: "7", name: "Another Receiver", position: "WR" }),
         ]}
       />,
     );
 
-    // The team name is shown by the page, not this card — no heading role should exist here.
-    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+    const positionHeadings = screen.getAllByRole("heading").map((heading) => heading.textContent);
+    expect(positionHeadings).toEqual(["QB1", "RB1", "WR2", "TE1", "K1", "DEF1"]);
 
-    const rows = screen.getAllByTestId("roster-player-row");
-    expect(rows[0]).toHaveTextContent("QB");
-    expect(rows[0]).toHaveTextContent("Starter QB");
-    expect(rows[1]).toHaveTextContent("FLEX");
-    expect(rows[1]).toHaveTextContent("Starter Flex");
-    expect(screen.getByTestId("bench-separator")).toBeInTheDocument();
-    expect(rows[2]).toHaveTextContent("RB");
-    expect(rows[2]).toHaveTextContent("Bench Guy");
+    const receiverGroup = screen.getByRole("region", { name: /WR/ });
+    expect(within(receiverGroup).getAllByTestId("roster-player-name").map((name) => name.textContent)).toEqual(
+      expect.arrayContaining(["A Receiver", "Another Receiver"]),
+    );
+    expect(within(receiverGroup).queryByText("A Kicker")).not.toBeInTheDocument();
   });
 
-  it("tints each starter row with its slot's position color, matching the custom league roster rows", () => {
+  it("sorts players within a position by projected value, highest first, with unvalued players last", () => {
     render(
       <TeamRosterCard
         players={[
-          player({ canonicalPlayerId: "100", position: "QB", rosterSlot: "QB" }),
-          player({ canonicalPlayerId: "101", position: "WR", rosterSlot: "FLEX" }),
+          player({ canonicalPlayerId: "1", name: "Middle RB", position: "RB", projectedValue: 50, projectedPointsPerWeek: 10 }),
+          player({ canonicalPlayerId: "2", name: "Unvalued RB", position: "RB", projectedValue: null }),
+          player({ canonicalPlayerId: "3", name: "Best RB", position: "RB", projectedValue: 90, projectedPointsPerWeek: 18 }),
+          player({ canonicalPlayerId: "4", name: "Zero RB", position: "RB", projectedValue: 0, projectedPointsPerWeek: 0 }),
         ]}
       />,
     );
 
-    const [qbRow, flexRow] = screen.getAllByTestId("roster-player-row");
-    const qbColors = getPositionColorClasses("QB");
-    const flexColors = getPositionColorClasses("FLEX");
-
-    expect(qbRow).toHaveClass(qbColors.background, qbColors.border);
-    expect(within(qbRow!).getByText("QB")).toHaveClass(qbColors.text);
-    expect(flexRow).toHaveClass(flexColors.background, flexColors.border);
-    expect(within(flexRow!).getByText("FLEX")).toHaveClass(flexColors.text);
+    expect(screen.getAllByTestId("roster-player-name").map((name) => name.textContent)).toEqual([
+      "Best RB",
+      "Middle RB",
+      "Zero RB",
+      "Unvalued RB",
+    ]);
   });
 
-  it("tints bench rows by the player's real position, not a generic color", () => {
+  it("doesn't mark starters or bench players, since the roster is grouped by position instead", () => {
     render(
       <TeamRosterCard
-        players={[player({ canonicalPlayerId: "102", name: "Bench RB", position: "RB", nflTeam: "SF", rosterSlot: null })]}
+        players={[
+          player({ canonicalPlayerId: "1", name: "Flex Starter", position: "WR", rosterSlot: "FLEX" }),
+          player({ canonicalPlayerId: "2", name: "Bench Guy", position: "WR", rosterSlot: null }),
+        ]}
       />,
     );
+
+    expect(screen.queryByText("FLEX")).not.toBeInTheDocument();
+    expect(screen.queryByText("Bench")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("bench-separator")).not.toBeInTheDocument();
+  });
+
+  it("puts players with an unknown position in a trailing Other group instead of dropping them", () => {
+    render(
+      <TeamRosterCard
+        players={[
+          player({ canonicalPlayerId: "999", name: null, position: null }),
+          player({ canonicalPlayerId: "1", name: "A Quarterback", position: "QB" }),
+        ]}
+      />,
+    );
+
+    const positionHeadings = screen.getAllByRole("heading").map((heading) => heading.textContent);
+    expect(positionHeadings).toEqual(["QB1", "Other1"]);
+  });
+
+  it("lays each position's players out in one column on phones and two columns from tablet width up", () => {
+    render(<TeamRosterCard players={[player({ canonicalPlayerId: "1", position: "QB" })]} />);
+
+    const quarterbackPlayerList = within(screen.getByRole("region", { name: /QB/ })).getByRole("list");
+    expect(quarterbackPlayerList).toHaveClass("grid-cols-1", "sm:grid-cols-2");
+  });
+
+  it("tints each player row and its position heading with the player's position color", () => {
+    render(<TeamRosterCard players={[player({ canonicalPlayerId: "102", name: "Bench RB", position: "RB", rosterSlot: null })]} />);
 
     const row = screen.getByTestId("roster-player-row");
     const colors = getPositionColorClasses("RB");
     expect(row).toHaveClass(colors.background, colors.border);
-    expect(within(row).getByText("RB")).toHaveClass(colors.text);
+    expect(screen.getByRole("heading", { name: /RB/ }).querySelector(`.${colors.text}`)).not.toBeNull();
   });
 
   it("shows each player's NFL team abbreviation and their real bye week", () => {
@@ -275,12 +308,6 @@ describe("TeamRosterCard", () => {
       "src",
       "https://sleepercdn.com/images/team_logos/nfl/kc.png",
     );
-  });
-
-  it("omits the bench separator row when there are no bench players", () => {
-    render(<TeamRosterCard players={[player({ canonicalPlayerId: "100" })]} />);
-
-    expect(screen.queryByTestId("bench-separator")).not.toBeInTheDocument();
   });
 
   it("falls back to the canonical player ID when a player hasn't been crosswalked yet", () => {

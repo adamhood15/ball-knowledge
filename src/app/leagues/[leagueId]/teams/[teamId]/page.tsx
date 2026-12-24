@@ -50,7 +50,7 @@ export default async function LeagueTeamDetailPage({
           </Link>
         ) : null}
       </div>
-      <div className="mx-auto w-full max-w-md">
+      <div className="mx-auto w-full max-w-3xl">
         <TeamRosterCard players={players} projectionsUnavailable={projectionsUnavailable} />
       </div>
     </div>
