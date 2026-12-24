@@ -8,6 +8,7 @@ describe("searchPlayers (Prisma integration)", () => {
   const chaseId = `${testRunId}-chase`;
   const higginsId = `${testRunId}-higgins`;
   const mahomesId = `${testRunId}-mahomes`;
+  const linebackerId = `${testRunId}-linebacker`;
   let leagueId: string;
   let userId: string;
 
@@ -37,6 +38,13 @@ describe("searchPlayers (Prisma integration)", () => {
           position: "QB",
           nflTeam: "KC",
         },
+        {
+          canonicalId: linebackerId,
+          name: `Nakobe Dean ${testRunId}`,
+          normalizedName: normalizePlayerName(`Nakobe Dean ${testRunId}`),
+          position: "LB",
+          nflTeam: "LV",
+        },
       ],
     });
 
@@ -63,7 +71,7 @@ describe("searchPlayers (Prisma integration)", () => {
   afterAll(async () => {
     await prisma.league.deleteMany({ where: { id: leagueId } });
     await prisma.user.deleteMany({ where: { id: { in: [userId, otherUserId] } } });
-    await prisma.player.deleteMany({ where: { canonicalId: { in: [chaseId, higginsId, mahomesId] } } });
+    await prisma.player.deleteMany({ where: { canonicalId: { in: [chaseId, higginsId, mahomesId, linebackerId] } } });
     await prisma.$disconnect();
   });
 
@@ -74,6 +82,12 @@ describe("searchPlayers (Prisma integration)", () => {
     const results = await searchPlayers({ prisma, query: testRunId.toUpperCase(), userId });
 
     expect(results.some((p) => p.canonicalPlayerId === chaseId)).toBe(true);
+  });
+
+  it("finds individual defensive players, so IDP leagues can trade them", async () => {
+    const results = await searchPlayers({ prisma, query: `nakobe dean ${testRunId}`, userId });
+
+    expect(results.map((p) => [p.canonicalPlayerId, p.position])).toEqual([[linebackerId, "LB"]]);
   });
 
   it("finds a player by name with the apostrophe omitted from the query", async () => {

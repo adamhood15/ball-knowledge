@@ -1,0 +1,243 @@
+[
+  {
+    "status": null,
+    "date": "2026-12-25",
+    "stats": {
+      "adp_dd_ppr": 999.0,
+      "gp": 1.0,
+      "idp_sack_yd": 0.05,
+      "idp_tkl": 0.31,
+      "idp_tkl_ast": 0.15,
+      "idp_tkl_solo": 0.15,
+      "pos_adp_dd_ppr": 999.0
+    },
+    "category": "proj",
+    "last_modified": 1798126831491,
+    "week": 16,
+    "season": "2026",
+    "season_type": "regular",
+    "sport": "nfl",
+    "player": {
+      "fantasy_positions": [
+        "DL"
+      ],
+      "first_name": "Ty",
+      "injury_body_part": null,
+      "injury_notes": null,
+      "injury_start_date": null,
+      "injury_status": null,
+      "last_name": "Hamilton",
+      "metadata": {
+        "channel_id": "1221956868671283201",
+        "genius_id": "1499869",
+        "rookie_year": "2025"
+      },
+      "news_updated": 1745698527965,
+      "position": "DT",
+      "team": "LAR",
+      "team_abbr": null,
+      "team_changed_at": null,
+      "years_exp": 1
+    },
+    "team": "LAR",
+    "player_id": "12676",
+    "opponent": "SEA",
+    "updated_at": 1798126831491,
+    "game_id": "202611630",
+    "week_shard": "16_4",
+    "company": "rotowire"
+  },
+  {
+    "status": null,
+    "date": "2026-12-27",
+    "stats": {
+      "adp_dd_ppr": 999.0,
+      "gp": 1.0,
+      "idp_ff": 0.24,
+      "idp_fum_rec": 0.06,
+      "idp_int": 0.06,
+      "idp_pass_def": 0.12,
+      "idp_qb_hit": 0.49,
+      "idp_sack": 0.24,
+      "idp_sack_yd": 1.46,
+      "idp_tkl": 10.32,
+      "idp_tkl_ast": 5.16,
+      "idp_tkl_loss": 0.67,
+      "idp_tkl_solo": 5.16,
+      "pos_adp_dd_ppr": 999.0,
+      "pts_half_ppr": 0.73,
+      "pts_ppr": 0.73,
+      "pts_std": 0.73
+    },
+    "category": "proj",
+    "last_modified": 1798126832005,
+    "week": 16,
+    "season": "2026",
+    "season_type": "regular",
+    "sport": "nfl",
+    "player": {
+      "fantasy_positions": [
+        "LB"
+      ],
+      "first_name": "Nakobe",
+      "injury_body_part": null,
+      "injury_notes": null,
+      "injury_start_date": null,
+      "injury_status": null,
+      "last_name": "Dean",
+      "metadata": {
+        "channel_id": "1113708713945886720",
+        "genius_id": "1343370",
+        "injury_override_post_2024_3": "IR",
+        "rookie_year": "2022"
+      },
+      "news_updated": 1797575426749,
+      "position": "LB",
+      "team": "LV",
+      "team_abbr": null,
+      "team_changed_at": null,
+      "years_exp": 4
+    },
+    "team": "LV",
+    "player_id": "8267",
+    "opponent": "TEN",
+    "updated_at": 1798126832005,
+    "game_id": "202611625",
+    "week_shard": "16_2",
+    "company": "rotowire"
+  },
+  {
+    "status": null,
+    "date": "2026-12-27",
+    "stats": {
+      "adp_dd_ppr": 999.0,
+      "def_pr_yd": 0.72,
+      "gp": 1.0,
+      "idp_ff": 0.11,
+      "idp_fum_rec": 0.06,
+      "idp_int": 0.11,
+      "idp_int_ret_yd": 0.72,
+      "idp_sack": 0.06,
+      "idp_tkl": 6.41,
+      "idp_tkl_ast": 1.95,
+      "idp_tkl_loss": 0.67,
+      "idp_tkl_solo": 4.46,
+      "pos_adp_dd_ppr": 999.0,
+      "pts_half_ppr": 0.5,
+      "pts_ppr": 0.5,
+      "pts_std": 0.5
+    },
+    "category": "proj",
+    "last_modified": 1798126831860,
+    "week": 16,
+    "season": "2026",
+    "season_type": "regular",
+    "sport": "nfl",
+    "player": {
+      "fantasy_positions": [
+        "DB"
+      ],
+      "first_name": "Kyle",
+      "injury_body_part": "Groin",
+      "injury_notes": null,
+      "injury_start_date": null,
+      "injury_status": "Questionable",
+      "last_name": "Hamilton",
+      "metadata": {
+        "channel_id": "1113708871811100673",
+        "genius_id": "1343236",
+        "injury_return_date": "2026-12-27",
+        "rookie_year": "2022"
+      },
+      "news_updated": 1795574104497,
+      "position": "DB",
+      "team": "BAL",
+      "team_abbr": null,
+      "team_changed_at": null,
+      "years_exp": 4
+    },
+    "team": "BAL",
+    "player_id": "8339",
+    "opponent": "CLE",
+    "updated_at": 1798126831860,
+    "game_id": "202611603",
+    "week_shard": "16_2",
+    "company": "rotowire"
+  },
+  {
+    "date": null,
+    "stats": {
+      "adp_dd_ppr": 1000.0
+    },
+    "category": "proj",
+    "week": 16,
+    "season": "2026",
+    "season_type": "regular",
+    "sport": "nfl",
+    "player": {
+      "fantasy_positions": [
+        "DL"
+      ],
+      "first_name": "Trey",
+      "injury_body_part": "Elbow",
+      "injury_notes": null,
+      "injury_start_date": null,
+      "injury_status": "IR",
+      "last_name": "Hendrickson",
+      "metadata": {
+        "channel_id": "1113708804584796160",
+        "genius_id": "998859",
+        "injury_return_date": "2027-02-15",
+        "rookie_year": "2017"
+      },
+      "news_updated": 1797881758271,
+      "position": "DE",
+      "team": "BAL",
+      "team_abbr": null,
+      "team_changed_at": null,
+      "years_exp": 9
+    },
+    "team": "BAL",
+    "player_id": "4135",
+    "opponent": null,
+    "game_id": "202611603",
+    "company": "rotowire"
+  },
+  {
+    "date": null,
+    "stats": {
+      "adp_dd_ppr": 1000.0
+    },
+    "category": "proj",
+    "week": 16,
+    "season": "2026",
+    "season_type": "regular",
+    "sport": "nfl",
+    "player": {
+      "fantasy_positions": [
+        "OL"
+      ],
+      "first_name": "Nick",
+      "injury_body_part": null,
+      "injury_notes": null,
+      "injury_start_date": null,
+      "injury_status": null,
+      "last_name": "Amoah",
+      "metadata": {
+        "channel_id": "1116852669114220544",
+        "rookie_year": "2023"
+      },
+      "news_updated": null,
+      "position": "OL",
+      "team": null,
+      "team_abbr": null,
+      "team_changed_at": null,
+      "years_exp": 3
+    },
+    "team": null,
+    "player_id": "11255",
+    "opponent": null,
+    "game_id": null,
+    "company": "rotowire"
+  }
+]

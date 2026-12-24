@@ -119,7 +119,7 @@ function PlayerRow({ player }: { player: TeamRosterPlayer }) {
   );
 }
 
-const POSITION_GROUP_ORDER = ["QB", "RB", "WR", "TE", "K", "DEF"];
+const POSITION_GROUP_ORDER = ["QB", "RB", "WR", "TE", "K", "DEF", "DL", "LB", "DB"];
 const UNKNOWN_POSITION_GROUP = "Other";
 
 interface PositionGroup {

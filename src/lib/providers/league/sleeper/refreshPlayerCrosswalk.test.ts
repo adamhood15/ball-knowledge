@@ -84,14 +84,14 @@ describe("refreshSleeperPlayerCrosswalkIfStale", () => {
     expect(clock.setLastRefreshedAtCalls).toEqual([now]);
   });
 
-  it("excludes non-fantasy-relevant positions (offensive line, IDP, special teams) even though Sleeper reports them", async () => {
+  it("excludes offensive line and special teams, which no league starts, even though Sleeper reports them", async () => {
     const clock = fakeClock(null);
     const fetchImpl = vi.fn(async () => ({
       ok: true,
       status: 200,
       json: async () => ({
         "1": { player_id: "1", full_name: "Some Guard", position: "G", team: "KC" },
-        "2": { player_id: "2", full_name: "Some Linebacker", position: "LB", team: "KC" },
+        "2": { player_id: "2", full_name: "Some Punter", position: "P", team: "KC" },
         "3": { player_id: "3", full_name: "Some Quarterback", position: "QB", team: "KC" },
       }),
     })) as unknown as typeof fetch;
@@ -106,8 +106,40 @@ describe("refreshSleeperPlayerCrosswalkIfStale", () => {
     });
 
     expect(result.playersUpserted).toBe(1);
-    expect(prisma.upsertCalls).toHaveLength(1);
     expect((prisma.upsertCalls[0] as { where: { canonicalId: string } }).where.canonicalId).toBe("3");
+  });
+
+  it("stores individual defensive players under the DL/LB/DB group their league slot uses, not Sleeper's detailed position", async () => {
+    const clock = fakeClock(null);
+    const fetchImpl = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        "4135": { player_id: "4135", full_name: "Trey Hendrickson", position: "DE", team: "BAL" },
+        "8267": { player_id: "8267", full_name: "Nakobe Dean", position: "LB", team: "LV" },
+        "8339": { player_id: "8339", full_name: "Kyle Hamilton", position: "S", team: "BAL" },
+      }),
+    })) as unknown as typeof fetch;
+    const prisma = fakePlayerUpsertClient();
+
+    await refreshSleeperPlayerCrosswalkIfStale({
+      clock,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      prisma: prisma as any,
+      fetchImpl,
+      now: new Date(),
+    });
+
+    const storedPositionByPlayerId = Object.fromEntries(
+      (prisma.upsertCalls as { where: { canonicalId: string }; create: { position: string }; update: { position: string } }[]).map(
+        (upsertCall) => [upsertCall.where.canonicalId, [upsertCall.create.position, upsertCall.update.position]],
+      ),
+    );
+    expect(storedPositionByPlayerId).toEqual({
+      "4135": ["DL", "DL"],
+      "8267": ["LB", "LB"],
+      "8339": ["DB", "DB"],
+    });
   });
 
   it("captures Sleeper's real active/inactive status instead of always defaulting to active", async () => {

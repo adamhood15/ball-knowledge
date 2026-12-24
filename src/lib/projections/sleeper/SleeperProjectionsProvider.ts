@@ -5,7 +5,7 @@ import type {
   WeeklyPlayerProjection,
 } from "@/lib/projections/ProjectionsProvider";
 import { deriveHeuristicVariance } from "@/lib/projections/heuristicVariance";
-import { isFantasyRelevantPosition } from "@/lib/leagueSettings/fantasyPositions";
+import { toFantasyPosition } from "@/lib/leagueSettings/fantasyPositions";
 
 const SLEEPER_PROJECTIONS_BASE_URL = "https://api.sleeper.app/projections/nfl";
 
@@ -85,13 +85,16 @@ export class SleeperProjectionsProvider implements ProjectionsProvider {
 
     const entries = (await response.json()) as SleeperProjectionEntry[];
 
-    return entries
-      .filter((entry) => entry.player && isFantasyRelevantPosition(entry.player.position))
-      .map((entry) => {
-        const player = entry.player!;
-        const position = player.position!;
-        const injuryRisk = injuryStatusToRiskLevel(player.injury_status);
-        return {
+    return entries.flatMap((entry) => {
+      const player = entry.player;
+      // Detailed defensive positions (DE, CB...) become the DL/LB/DB group league slots use;
+      // offensive linemen and special teamers, which no league starts, are dropped.
+      const position = toFantasyPosition(player?.position ?? null);
+      if (!player || !position) return [];
+
+      const injuryRisk = injuryStatusToRiskLevel(player.injury_status);
+      return [
+        {
           externalPlayerId: entry.player_id,
           name: playerDisplayName(player),
           position,
@@ -101,7 +104,8 @@ export class SleeperProjectionsProvider implements ProjectionsProvider {
           statLine: toStatLine(entry.stats),
           injuryRisk,
           variance: deriveHeuristicVariance({ position, injuryRisk }),
-        };
-      });
+        },
+      ];
+    });
   }
 }

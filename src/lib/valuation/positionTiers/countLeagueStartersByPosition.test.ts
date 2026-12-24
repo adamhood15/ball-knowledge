@@ -78,14 +78,47 @@ describe("countLeagueStartersByPosition", () => {
     expect(starterCountByPosition).toEqual({ RB: 1, TE: 1 });
   });
 
-  it("ignores bench and IDP slots", () => {
+  it("ignores bench, IR and taxi slots", () => {
     const starterCountByPosition = countLeagueStartersByPosition({
-      rosterConstruction: { QB: 1, BENCH: 10, IDP_FLEX: 2, DL: 1 },
+      rosterConstruction: { QB: 1, BENCH: 10, IR: 2, TAXI: 3 },
       teamCount: 10,
       sortedPointsPerWeekByPosition: {},
     });
 
     expect(starterCountByPosition).toEqual({ QB: 10 });
+  });
+
+  it("counts dedicated DL, LB and DB slots in an IDP league", () => {
+    const starterCountByPosition = countLeagueStartersByPosition({
+      rosterConstruction: { QB: 1, DL: 2, LB: 3, DB: 2, BENCH: 6 },
+      teamCount: 10,
+      sortedPointsPerWeekByPosition: {},
+    });
+
+    expect(starterCountByPosition).toEqual({ QB: 10, DL: 20, LB: 30, DB: 20 });
+  });
+
+  it("gives each IDP_FLEX spot to whichever DL/LB/DB projects best, never an offensive player", () => {
+    // Football Degenerates' layout: 8 teams, one IDP_FLEX and no dedicated IDP slots.
+    const starterCountByPosition = countLeagueStartersByPosition({
+      rosterConstruction: { QB: 1, RB: 2, WR: 2, TE: 1, FLEX: 2, IDP_FLEX: 1, BENCH: 4 },
+      teamCount: 8,
+      sortedPointsPerWeekByPosition: {
+        QB: descendingPointsPerWeek(25, 30, 0.3),
+        RB: descendingPointsPerWeek(18, 60, 0.25),
+        WR: descendingPointsPerWeek(19, 80, 0.2),
+        TE: descendingPointsPerWeek(12, 30, 0.3),
+        // The top 6 linebackers win the first 6 spots; the 7th goes to the top DB (12 beats LB 11),
+        // the 8th to LB 11. No DL projects high enough.
+        LB: [15, 14.8, 14.6, 14.4, 14.2, 14, 11, 10.5],
+        DB: [12, 9],
+        DL: [9, 8],
+      },
+    });
+
+    expect(starterCountByPosition).toMatchObject({ LB: 7, DB: 1 });
+    expect(starterCountByPosition).not.toHaveProperty("DL");
+    expect(starterCountByPosition.QB).toBe(8);
   });
 
   it("stops filling flex spots at a position once it runs out of projected players", () => {

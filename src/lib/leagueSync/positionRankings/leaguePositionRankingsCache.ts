@@ -25,8 +25,9 @@ const RANKINGS_TTL_SECONDS = 7 * 24 * 60 * 60;
 // crashed refresh doesn't block the next one for long.
 const REFRESH_LOCK_TTL_SECONDS = 5 * 60;
 
-// Bump when LeaguePositionRankings' shape changes, so old-shape entries are never read back.
-const CACHE_SHAPE_VERSION = "v2";
+// Bump when LeaguePositionRankings' shape or contents change, so old entries are never read back.
+// v3: IDP leagues rank DL/LB/DB players; a v2 entry has none of them.
+const CACHE_SHAPE_VERSION = "v3";
 
 function rankingsKey(leagueId: string, season: string, week: number): string {
   return `position-rankings:${CACHE_SHAPE_VERSION}:${leagueId}:${season}:${week}`;

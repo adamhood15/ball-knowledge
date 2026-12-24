@@ -94,6 +94,23 @@ describe("TeamRosterCard", () => {
     expect(screen.queryByTestId("bench-separator")).not.toBeInTheDocument();
   });
 
+  it("groups individual defensive players under DL, LB and DB after the team defense", () => {
+    render(
+      <TeamRosterCard
+        players={[
+          player({ canonicalPlayerId: "1", name: "A Linebacker", position: "LB" }),
+          player({ canonicalPlayerId: "2", name: "A Safety", position: "DB" }),
+          player({ canonicalPlayerId: "3", name: "A Defense", position: "DEF" }),
+          player({ canonicalPlayerId: "4", name: "A Lineman", position: "DL" }),
+          player({ canonicalPlayerId: "5", name: "A Quarterback", position: "QB" }),
+        ]}
+      />,
+    );
+
+    const positionHeadings = screen.getAllByRole("heading").map((heading) => heading.textContent);
+    expect(positionHeadings).toEqual(["QB1", "DEF1", "DL1", "LB1", "DB1"]);
+  });
+
   it("puts players with an unknown position in a trailing Other group instead of dropping them", () => {
     render(
       <TeamRosterCard

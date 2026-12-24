@@ -87,7 +87,32 @@ describe("buildLeaguePositionRankings", () => {
     expect(rankings.rankedPlayersByPosition.RB[0]).toEqual({ playerId: "rb-0", projectedPointsPerWeek: 30 });
   });
 
-  it("leaves out positions the league doesn't start and positions that aren't tiered (IDP)", () => {
+  it("ranks individual defensive players in a league that starts them through IDP_FLEX", () => {
+    const rankings = buildLeaguePositionRankings({
+      weeklyProjections: [
+        [
+          projectionWorth("lb-1", "LB", 16, 14),
+          projectionWorth("lb-2", "LB", 16, 11),
+          projectionWorth("db-1", "DB", 16, 12),
+          projectionWorth("qb-1", "QB", 16, 20),
+        ],
+      ],
+      currentWeek: 16,
+      scoringSettings: RECEPTION_SCORING_SETTINGS,
+      rosterConstruction: { QB: 1, IDP_FLEX: 1 },
+      teamCount: 1,
+      byeWeekForNflTeam: () => null,
+    });
+
+    expect(rankings.starterCountByPosition).toEqual({ QB: 1, LB: 1 });
+    expect(rankings.rankedPlayersByPosition.LB!.map((rankedPlayer) => rankedPlayer.playerId)).toEqual(["lb-1", "lb-2"]);
+    expect(placePlayerInPositionRankings({ playerId: "lb-1", projectedPointsPerWeek: 14, position: "LB" }, rankings)).toEqual({
+      positionRank: 1,
+      positionTier: "elite",
+    });
+  });
+
+  it("leaves out positions the league doesn't start, including IDP in a league with no IDP slots", () => {
     const rankings = buildLeaguePositionRankings({
       weeklyProjections: [[projectionWorth("k-1", "K", 16, 9), projectionWorth("lb-1", "LB", 16, 7), projectionWorth("qb-1", "QB", 16, 20)]],
       currentWeek: 16,

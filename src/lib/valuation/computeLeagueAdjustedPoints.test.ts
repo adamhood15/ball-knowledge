@@ -198,4 +198,22 @@ describe("computeLeagueAdjustedPoints", () => {
 
     expect(points).toBeCloseTo(120, 5);
   });
+
+  it("scores an individual defensive player's tackles, sacks and turnovers with a league's IDP scoring", () => {
+    // Football Degenerates' real IDP scoring, and Nakobe Dean's recorded week-16 projection.
+    const footballDegeneratesIdpScoring: Record<string, number> = {
+      idp_ff: 3, idp_int: 6, idp_tkl: 0, idp_sack: 6, idp_safe: 3, idp_def_td: 6, idp_qb_hit: 1,
+      idp_fum_rec: 3, idp_sack_yd: 0, idp_tkl_ast: 1, idp_blk_kick: 3, idp_pass_def: 3,
+      idp_tkl_loss: 2, idp_tkl_solo: 2,
+    };
+    const linebackerStatLine: ProjectedStatLine = {
+      idp_ff: 0.24, idp_fum_rec: 0.06, idp_int: 0.06, idp_pass_def: 0.12, idp_qb_hit: 0.49,
+      idp_sack: 0.24, idp_sack_yd: 1.46, idp_tkl: 10.32, idp_tkl_ast: 5.16, idp_tkl_loss: 0.67,
+      idp_tkl_solo: 5.16,
+    };
+
+    // 5.16*2 solo + 5.16 assisted + 0.24*6 sacks + 0.49 QB hits + 0.67*2 TFL + 0.12*3 PD
+    // + 0.06*6 INT + 0.24*3 FF + 0.06*3 FR = 20.37 (combined tackles and sack yards score 0 here).
+    expect(computeLeagueAdjustedPoints(linebackerStatLine, footballDegeneratesIdpScoring, "LB")).toBeCloseTo(20.37, 5);
+  });
 });

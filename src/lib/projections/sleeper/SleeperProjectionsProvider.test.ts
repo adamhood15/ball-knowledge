@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import weekSixFixture from "./__fixtures__/projections-week6.json";
 import weekSixteenKickerDefenseTeFixture from "./__fixtures__/projections-week16-kicker-defense-te.json";
+import weekSixteenIdpFixture from "./__fixtures__/projections-week16-idp.json";
 import { SleeperProjectionsProvider } from "@/lib/projections/sleeper/SleeperProjectionsProvider";
 
 function fakeFetch(response: unknown) {
@@ -23,14 +24,48 @@ describe("SleeperProjectionsProvider", () => {
     );
   });
 
-  it("returns one projection per fantasy-relevant player, excluding IDP positions", async () => {
+  it("returns one projection per fantasy-relevant player, individual defensive players included", async () => {
     const fetchImpl = fakeFetch(weekSixFixture);
     const provider = new SleeperProjectionsProvider(fetchImpl);
 
     const projections = await provider.getWeeklyProjections("2026", 6);
 
-    expect(projections).toHaveLength(5);
-    expect(projections.some((p) => p.position === "LB")).toBe(false);
+    expect(projections).toHaveLength(6);
+    expect(projections.find((projection) => projection.externalPlayerId === "6000")?.position).toBe("LB");
+  });
+
+  describe("individual defensive players (recorded week 16)", () => {
+    async function weekSixteenIdpProjections() {
+      const provider = new SleeperProjectionsProvider(fakeFetch(weekSixteenIdpFixture));
+      return provider.getWeeklyProjections("2026", 16);
+    }
+
+    it("groups each defender under the DL/LB/DB position their league slot uses, and still drops offensive linemen", async () => {
+      const projections = await weekSixteenIdpProjections();
+
+      const positionByPlayerId = Object.fromEntries(
+        projections.map((projection) => [projection.externalPlayerId, projection.position]),
+      );
+      // Ty Hamilton (DT) and Trey Hendrickson (DE) -> DL; Nakobe Dean (LB); Kyle Hamilton (DB).
+      expect(positionByPlayerId).toEqual({ "12676": "DL", "4135": "DL", "8267": "LB", "8339": "DB" });
+    });
+
+    it("keeps a defender's projected tackles, sacks and turnovers under the same keys league scoring uses", async () => {
+      const projections = await weekSixteenIdpProjections();
+      const linebacker = projections.find((projection) => projection.externalPlayerId === "8267")!;
+
+      expect(linebacker.statLine).toMatchObject({
+        idp_tkl_solo: 5.16,
+        idp_tkl_ast: 5.16,
+        idp_sack: 0.24,
+        idp_qb_hit: 0.49,
+        idp_tkl_loss: 0.67,
+        idp_pass_def: 0.12,
+        idp_int: 0.06,
+        idp_ff: 0.24,
+        idp_fum_rec: 0.06,
+      });
+    });
   });
 
   it("maps a player's raw weekly stats into the canonical stat-line keys", async () => {
