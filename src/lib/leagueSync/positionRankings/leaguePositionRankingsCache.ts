@@ -26,8 +26,9 @@ const RANKINGS_TTL_SECONDS = 7 * 24 * 60 * 60;
 const REFRESH_LOCK_TTL_SECONDS = 5 * 60;
 
 // Bump when LeaguePositionRankings' shape or contents change, so old entries are never read back.
-// v3: IDP leagues rank DL/LB/DB players; a v2 entry has none of them.
-const CACHE_SHAPE_VERSION = "v3";
+// v3: IDP leagues rank DL/LB/DB players; a v2 entry has none of them. v4: adds
+// rankingGroupByPosition and the combined IDP list for flex-only defenders. v5: lists keep 3x starters.
+const CACHE_SHAPE_VERSION = "v5";
 
 function rankingsKey(leagueId: string, season: string, week: number): string {
   return `position-rankings:${CACHE_SHAPE_VERSION}:${leagueId}:${season}:${week}`;

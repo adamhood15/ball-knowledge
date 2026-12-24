@@ -7,7 +7,6 @@ import { getRosterProjectedValues } from "@/lib/valuation/getRosterProjectedValu
 import {
   placePlayerInPositionRankings,
   type LeaguePositionRankings,
-  type PlayerPositionPlacement,
 } from "@/lib/valuation/positionTiers/leaguePositionRankings";
 
 export interface RosterWithProjectedValues {
@@ -84,17 +83,20 @@ export async function attachProjectedValuesToRoster({
   }
 }
 
-const UNPLACED: PlayerPositionPlacement = { positionRank: null, positionTier: null };
+type RosterPlayerPlacement = Pick<TeamRosterPlayer, "positionRank" | "positionTier" | "positionRankGroup">;
+
+const UNPLACED: RosterPlayerPlacement = { positionRank: null, positionTier: null, positionRankGroup: null };
 
 function placeRosterPlayer(
   canonicalPlayerId: string,
   projectedPointsPerWeek: number | null,
   position: string | null,
   leaguePositionRankings: LeaguePositionRankings | null,
-): PlayerPositionPlacement {
+): RosterPlayerPlacement {
   if (projectedPointsPerWeek === null || position === null || leaguePositionRankings === null) return UNPLACED;
-  return placePlayerInPositionRankings(
+  const { positionRank, positionTier, rankingGroup } = placePlayerInPositionRankings(
     { playerId: canonicalPlayerId, projectedPointsPerWeek, position },
     leaguePositionRankings,
   );
+  return { positionRank, positionTier, positionRankGroup: rankingGroup };
 }

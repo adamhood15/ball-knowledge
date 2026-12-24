@@ -39,6 +39,7 @@ function fakePlayer(overrides: Partial<TeamRosterPlayer> = {}): TeamRosterPlayer
     projectedPointsPerWeek: null,
     positionRank: null,
     positionTier: null,
+    positionRankGroup: null,
     rosterSlot: "WR",
     ...overrides,
   };
@@ -143,6 +144,7 @@ describe("attachProjectedValuesToRoster", () => {
       );
       readLeaguePositionRankingsForPageMock.mockResolvedValue({
         starterCountByPosition: { QB: 12 },
+        rankingGroupByPosition: { QB: "QB" },
         rankedPlayersByPosition: {
           QB: Array.from({ length: 24 }, (_, rankIndex) => ({
             playerId: rankIndex === 0 ? "qb-elite" : `other-qb-${rankIndex}`,
@@ -165,7 +167,7 @@ describe("attachProjectedValuesToRoster", () => {
         season: "2026",
         currentWeek: 16,
       });
-      expect(result.players[0]).toMatchObject({ positionRank: 1, positionTier: "elite" });
+      expect(result.players[0]).toMatchObject({ positionRank: 1, positionTier: "elite", positionRankGroup: "QB" });
       // 10 points per week is below all 24 kept QBs (lowest is 13.5): bottom tier, no exact rank.
       expect(result.players[1]).toMatchObject({ positionRank: null, positionTier: "low" });
     });

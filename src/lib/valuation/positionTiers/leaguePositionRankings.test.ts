@@ -68,7 +68,7 @@ describe("buildLeaguePositionRankings", () => {
     expect(rankings.rankedPlayersByPosition.WR).toEqual([{ playerId: "wr-bye", projectedPointsPerWeek: 12 }]);
   });
 
-  it("keeps only as many players per position as can land outside the red tier (2x starters, min 5)", () => {
+  it("keeps a numbered rank for the top 3x starters at each position (min 5)", () => {
     const thirtyRunningBacks = Array.from({ length: 30 }, (_, rankIndex) =>
       projectionWorth(`rb-${rankIndex}`, "RB", 16, 30 - rankIndex),
     );
@@ -82,33 +82,83 @@ describe("buildLeaguePositionRankings", () => {
       byeWeekForNflTeam: () => null,
     });
 
-    // 4 starters -> keep 2x4 = 8, but never fewer than the 5 needed to place the elite tier exactly.
-    expect(rankings.rankedPlayersByPosition.RB).toHaveLength(8);
+    // 4 starters -> keep 3x4 = 12, but never fewer than the 5 needed to place the elite tier exactly.
+    expect(rankings.rankedPlayersByPosition.RB).toHaveLength(12);
     expect(rankings.rankedPlayersByPosition.RB[0]).toEqual({ playerId: "rb-0", projectedPointsPerWeek: 30 });
   });
 
-  it("ranks individual defensive players in a league that starts them through IDP_FLEX", () => {
-    const rankings = buildLeaguePositionRankings({
-      weeklyProjections: [
-        [
-          projectionWorth("lb-1", "LB", 16, 14),
-          projectionWorth("lb-2", "LB", 16, 11),
-          projectionWorth("db-1", "DB", 16, 12),
-          projectionWorth("qb-1", "QB", 16, 20),
-        ],
-      ],
-      currentWeek: 16,
-      scoringSettings: RECEPTION_SCORING_SETTINGS,
-      rosterConstruction: { QB: 1, IDP_FLEX: 1 },
-      teamCount: 1,
-      byeWeekForNflTeam: () => null,
+  describe("individual defensive players", () => {
+    const defenderProjections = [
+      projectionWorth("lb-1", "LB", 16, 14),
+      projectionWorth("db-1", "DB", 16, 12),
+      projectionWorth("lb-2", "LB", 16, 11),
+      projectionWorth("dl-1", "DL", 16, 9),
+      projectionWorth("qb-1", "QB", 16, 20),
+    ];
+
+    function rankDefendersFor(rosterConstruction: Record<string, number>) {
+      return buildLeaguePositionRankings({
+        weeklyProjections: [defenderProjections],
+        currentWeek: 16,
+        scoringSettings: RECEPTION_SCORING_SETTINGS,
+        rosterConstruction,
+        teamCount: 1,
+        byeWeekForNflTeam: () => null,
+      });
+    }
+
+    it("ranks every defender in one combined IDP list when they can only start through IDP_FLEX", () => {
+      // Football Degenerates' layout: IDP_FLEX and no dedicated DL/LB/DB slot.
+      const rankings = rankDefendersFor({ QB: 1, IDP_FLEX: 2 });
+
+      expect(rankings.rankingGroupByPosition).toMatchObject({ DL: "IDP", LB: "IDP", DB: "IDP", QB: "QB" });
+      expect(rankings.rankedPlayersByPosition.IDP!.map((rankedPlayer) => rankedPlayer.playerId)).toEqual([
+        "lb-1",
+        "db-1",
+        "lb-2",
+        "dl-1",
+      ]);
+      // Every defender the league starts, whatever their position.
+      expect(rankings.starterCountByPosition.IDP).toBe(2);
+      expect(rankings.rankedPlayersByPosition).not.toHaveProperty("LB");
     });
 
-    expect(rankings.starterCountByPosition).toEqual({ QB: 1, LB: 1 });
-    expect(rankings.rankedPlayersByPosition.LB!.map((rankedPlayer) => rankedPlayer.playerId)).toEqual(["lb-1", "lb-2"]);
-    expect(placePlayerInPositionRankings({ playerId: "lb-1", projectedPointsPerWeek: 14, position: "LB" }, rankings)).toEqual({
-      positionRank: 1,
-      positionTier: "elite",
+    it("places a flex-only defender by their combined IDP rank, not their rank at their own position", () => {
+      const rankings = rankDefendersFor({ QB: 1, IDP_FLEX: 2 });
+
+      // db-1 is the best DB but the second-best defender overall.
+      expect(placePlayerInPositionRankings({ playerId: "db-1", projectedPointsPerWeek: 12, position: "DB" }, rankings)).toEqual({
+        positionRank: 2,
+        positionTier: "elite",
+        rankingGroup: "IDP",
+      });
+    });
+
+    it("ranks a defender at their own position when the league has a dedicated slot for it", () => {
+      const rankings = rankDefendersFor({ DL: 1, LB: 1, DB: 1 });
+
+      expect(rankings.rankingGroupByPosition).toMatchObject({ DL: "DL", LB: "LB", DB: "DB" });
+      expect(rankings.rankedPlayersByPosition).not.toHaveProperty("IDP");
+      expect(placePlayerInPositionRankings({ playerId: "lb-2", projectedPointsPerWeek: 11, position: "LB" }, rankings)).toEqual({
+        positionRank: 2,
+        positionTier: "elite",
+        rankingGroup: "LB",
+      });
+    });
+
+    it("mixes both in a league with a dedicated LB slot plus IDP_FLEX: LBs by position, DL and DB in the IDP list", () => {
+      const rankings = rankDefendersFor({ LB: 1, IDP_FLEX: 1 });
+
+      expect(rankings.rankingGroupByPosition).toMatchObject({ LB: "LB", DL: "IDP", DB: "IDP" });
+      expect(rankings.rankedPlayersByPosition.LB!.map((rankedPlayer) => rankedPlayer.playerId)).toEqual(["lb-1", "lb-2"]);
+      // The IDP list still holds every defender a flex spot could go to, linebackers included.
+      expect(rankings.rankedPlayersByPosition.IDP!.map((rankedPlayer) => rankedPlayer.playerId)).toEqual([
+        "lb-1",
+        "db-1",
+        "lb-2",
+        "dl-1",
+      ]);
+      expect(rankings.starterCountByPosition.IDP).toBe(2);
     });
   });
 
@@ -130,6 +180,7 @@ describe("placePlayerInPositionRankings", () => {
   // 12 QBs start league-wide; the top 24 are kept (qb-1 at 25.0 down to qb-24 at 13.5, half a point apart).
   const rankings: LeaguePositionRankings = {
     starterCountByPosition: { QB: 12 },
+    rankingGroupByPosition: { QB: "QB" },
     rankedPlayersByPosition: {
       QB: Array.from({ length: 24 }, (_, rankIndex) => ({
         playerId: `qb-${rankIndex + 1}`,
@@ -142,14 +193,17 @@ describe("placePlayerInPositionRankings", () => {
     expect(placePlayerInPositionRankings({ playerId: "qb-1", projectedPointsPerWeek: 25, position: "QB" }, rankings)).toEqual({
       positionRank: 1,
       positionTier: "elite",
+      rankingGroup: "QB",
     });
     expect(placePlayerInPositionRankings({ playerId: "qb-8", projectedPointsPerWeek: 21.5, position: "QB" }, rankings)).toEqual({
       positionRank: 8,
       positionTier: "high",
+      rankingGroup: "QB",
     });
     expect(placePlayerInPositionRankings({ playerId: "qb-12", projectedPointsPerWeek: 19.5, position: "QB" }, rankings)).toEqual({
       positionRank: 12,
       positionTier: "starter",
+      rankingGroup: "QB",
     });
   });
 
@@ -167,18 +221,35 @@ describe("placePlayerInPositionRankings", () => {
     // 21.75 sits between qb-7 (22.0) and qb-8 (21.5): rank 8.
     expect(
       placePlayerInPositionRankings({ playerId: "not-ranked", projectedPointsPerWeek: 21.75, position: "QB" }, rankings),
-    ).toEqual({ positionRank: 8, positionTier: "high" });
+    ).toEqual({ positionRank: 8, positionTier: "high", rankingGroup: "QB" });
+  });
+
+  it("gives a player ranked between 2x and 3x starters a numbered rank, still in the red tier", () => {
+    const deepRankings: LeaguePositionRankings = {
+      starterCountByPosition: { QB: 12 },
+      rankingGroupByPosition: { QB: "QB" },
+      rankedPlayersByPosition: {
+        QB: Array.from({ length: 36 }, (_, rankIndex) => ({
+          playerId: `qb-${rankIndex + 1}`,
+          projectedPointsPerWeek: 25 - rankIndex * 0.5,
+        })),
+      },
+    };
+
+    expect(
+      placePlayerInPositionRankings({ playerId: "qb-30", projectedPointsPerWeek: 10.5, position: "QB" }, deepRankings),
+    ).toEqual({ positionRank: 30, positionTier: "low", rankingGroup: "QB" });
   });
 
   it("puts an unranked player below everyone kept in the low tier with no exact rank", () => {
     expect(
       placePlayerInPositionRankings({ playerId: "not-ranked", projectedPointsPerWeek: 3, position: "QB" }, rankings),
-    ).toEqual({ positionRank: null, positionTier: "low" });
+    ).toEqual({ positionRank: null, positionTier: "low", rankingGroup: "QB" });
   });
 
   it("returns no rank or tier for a position the league doesn't rank", () => {
     expect(
       placePlayerInPositionRankings({ playerId: "k-1", projectedPointsPerWeek: 9, position: "K" }, rankings),
-    ).toEqual({ positionRank: null, positionTier: null });
+    ).toEqual({ positionRank: null, positionTier: null, rankingGroup: null });
   });
 });

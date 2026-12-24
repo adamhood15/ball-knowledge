@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   getPositionTierForRank,
-  lowestRankWorthKeeping,
+  lowestNumberedRank,
 } from "@/lib/valuation/positionTiers/positionTier";
 
 describe("getPositionTierForRank", () => {
@@ -52,13 +52,14 @@ describe("getPositionTierForRank", () => {
   });
 });
 
-describe("lowestRankWorthKeeping", () => {
-  it("covers every rank that isn't automatically red: 2x the starter count", () => {
-    expect(lowestRankWorthKeeping(12)).toBe(24);
-    expect(lowestRankWorthKeeping(34)).toBe(68);
+describe("lowestNumberedRank", () => {
+  it("numbers players down to 3x the starter count, a third deeper than where red begins (2x)", () => {
+    expect(lowestNumberedRank(12)).toBe(36);
+    expect(lowestNumberedRank(34)).toBe(102);
   });
 
   it("always covers at least the top 5, so the elite tier is exact even for tiny leagues", () => {
-    expect(lowestRankWorthKeeping(2)).toBe(5);
+    // 1 starter x3 would be only 3.
+    expect(lowestNumberedRank(1)).toBe(5);
   });
 });

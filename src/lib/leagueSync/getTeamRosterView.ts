@@ -56,6 +56,7 @@ export async function getTeamRosterView({
         projectedPointsPerWeek: null,
         positionRank: null,
         positionTier: null,
+        positionRankGroup: null,
         rosterSlot: rosterPlayer.rosterSlot,
       };
     }),

@@ -66,6 +66,7 @@ describe("refreshLeaguePositionRankings", () => {
     expect(cache.set).toHaveBeenCalledWith("league-1", "2026", 17, {
       rankings: {
         starterCountByPosition: { QB: 2 },
+        rankingGroupByPosition: { QB: "QB", RB: "RB", WR: "WR", TE: "TE", K: "K", DEF: "DEF", DL: "DL", LB: "LB", DB: "DB" },
         rankedPlayersByPosition: {
           QB: [
             { playerId: "qb-b", projectedPointsPerWeek: 25 },

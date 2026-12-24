@@ -26,10 +26,14 @@ export function getPositionTierForRank(positionRank: number, leagueStarterCount:
   return "low";
 }
 
+// How deep a ranking list shows a rank number: a third deeper than where red begins, so the
+// best of the red-tier players still get a number to compare by (decided 2026-12-24).
+const NUMBERED_RANK_MULTIPLE_OF_STARTERS = 3;
+
 /**
- * The deepest rank whose tier isn't automatically "low" — so a ranking only needs to remember
- * this many players per position to place anyone into a tier (anyone below it is simply "low").
+ * The deepest rank a ranking list keeps and shows a number for. Anyone below it is red with no
+ * number — this also keeps the cached rankings small enough to read on every page view.
  */
-export function lowestRankWorthKeeping(leagueStarterCount: number): number {
-  return Math.max(ELITE_TIER_LOWEST_RANK, leagueStarterCount * DEPTH_TIER_MULTIPLE_OF_STARTERS);
+export function lowestNumberedRank(leagueStarterCount: number): number {
+  return Math.max(ELITE_TIER_LOWEST_RANK, leagueStarterCount * NUMBERED_RANK_MULTIPLE_OF_STARTERS);
 }

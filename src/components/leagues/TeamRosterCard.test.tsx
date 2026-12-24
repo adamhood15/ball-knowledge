@@ -12,6 +12,7 @@ const player = (overrides: Partial<TeamRosterPlayer> & Pick<TeamRosterPlayer, "c
   projectedPointsPerWeek: null,
   positionRank: null,
   positionTier: null,
+  positionRankGroup: null,
   rosterSlot: "QB",
   injuryStatus: null,
   ...overrides,
@@ -187,6 +188,31 @@ describe("TeamRosterCard", () => {
     expect(valueBadge).toHaveTextContent("RB #3");
     // One value per row: no separate plain-text value next to the badge any more.
     expect(screen.queryByTestId("player-projected-value")).not.toBeInTheDocument();
+  });
+
+  it("labels a defender ranked in the combined IDP list as IDP, not by their own position", () => {
+    render(
+      <TeamRosterCard
+        players={[
+          player({
+            canonicalPlayerId: "8339",
+            position: "DB",
+            projectedValue: 36,
+            projectedPointsPerWeek: 12,
+            positionRank: 10,
+            positionTier: "replacement",
+            positionRankGroup: "IDP",
+          }),
+        ]}
+      />,
+    );
+
+    const valueBadge = screen.getByTestId("player-value-score");
+    expect(valueBadge).toHaveTextContent("IDP #10");
+    expect(valueBadge).not.toHaveTextContent("DB");
+    expect(valueBadge).toHaveAccessibleName(
+      "Projected value 36.0, IDP rank 10, about waiver level at position, 12.0 points per week",
+    );
   });
 
   it("colors each badge by the player's tier at their position, from blue (top 5) down to red", () => {

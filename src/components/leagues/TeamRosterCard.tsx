@@ -29,6 +29,9 @@ export interface TeamRosterPlayer {
   positionRank: number | null;
   /** Tier at their position (drives the badge color), or null before the league has been ranked. */
   positionTier: PositionTier | null;
+  /** The list positionRank is within: the player's own position, or "IDP" for a defender ranked
+   * among all defenders because the league only starts his position through IDP_FLEX. */
+  positionRankGroup: string | null;
   /** The league's starting slot this player fills (e.g. "QB", "FLEX"), or null if benched. */
   rosterSlot: string | null;
 }
@@ -39,20 +42,27 @@ function ProjectedValueBadge({
   position,
   positionRank,
   positionTier,
+  positionRankGroup,
 }: {
   projectedValue: number;
   projectedPointsPerWeek: number;
   position: string | null;
   positionRank: number | null;
   positionTier: PositionTier | null;
+  positionRankGroup: string | null;
 }) {
   const badgeColorClasses = positionTier ? POSITION_TIER_BADGE_CLASSES[positionTier] : UNTIERED_BADGE_CLASSES;
   // Shown only once the league is ranked; a bottom-tier player below every ranked player gets the
   // position alone rather than an invented rank number.
-  const positionRankLabel = positionTier && position ? `${position}${positionRank ? ` #${positionRank}` : ""}` : null;
+  // The rank is within whichever list the player was ranked in (e.g. "IDP" for a flex-only
+  // defender). Shown only once the league is ranked; a bottom-tier player below every ranked player
+  // gets the list name alone rather than an invented rank number.
+  const rankingGroupName = positionRankGroup ?? position;
+  const positionRankLabel =
+    positionTier && rankingGroupName ? `${rankingGroupName}${positionRank ? ` #${positionRank}` : ""}` : null;
   const accessibleDescription = [
     `Projected value ${projectedValue.toFixed(1)}`,
-    positionRank && position ? `${position} rank ${positionRank}` : null,
+    positionRank && rankingGroupName ? `${rankingGroupName} rank ${positionRank}` : null,
     positionTier ? POSITION_TIER_DESCRIPTIONS[positionTier] : null,
     `${projectedPointsPerWeek.toFixed(1)} points per week`,
   ]
@@ -113,6 +123,7 @@ function PlayerRow({ player }: { player: TeamRosterPlayer }) {
           position={player.position}
           positionRank={player.positionRank}
           positionTier={player.positionTier}
+          positionRankGroup={player.positionRankGroup}
         />
       ) : null}
     </li>

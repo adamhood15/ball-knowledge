@@ -1,10 +1,11 @@
+import { IDP_FANTASY_POSITIONS } from "@/lib/leagueSettings/fantasyPositions";
 import type { ProjectedStatLine, WeeklyPlayerProjection } from "@/lib/projections/ProjectionsProvider";
 import { summarizePlayerProjectedWeeks } from "@/lib/valuation/getPlayerProjectedValue";
 import { getRemainingWeekNumbers } from "@/lib/valuation/getRemainingWeekNumbers";
 import { countLeagueStartersByPosition, TIERED_POSITIONS } from "@/lib/valuation/positionTiers/countLeagueStartersByPosition";
 import {
   getPositionTierForRank,
-  lowestRankWorthKeeping,
+  lowestNumberedRank,
   type PositionTier,
 } from "@/lib/valuation/positionTiers/positionTier";
 
@@ -12,8 +13,8 @@ import {
  * A league's position-by-position picture of "what's typically available": how many players at
  * each position start league-wide, and the points per week of the top players at each position
  * across the whole NFL (free agents included) under this league's scoring. Small by design — only
- * the top 2x-starters per position are kept (a few hundred numbers), since anyone below that is
- * in the lowest tier regardless — so a roster page can read it cheaply on every view.
+ * the top 3x-starters per list are kept (a few hundred numbers); anyone below that is red with no
+ * rank number — so a roster page can read it cheaply on every view.
  */
 export interface RankedPlayer {
   /** Sleeper player id — the same canonical id roster players carry. */
@@ -21,11 +22,45 @@ export interface RankedPlayer {
   projectedPointsPerWeek: number;
 }
 
+/** The ranking list for individual defensive players who can only start through IDP_FLEX: every
+ * DL, LB and DB together, since any of them can fill that slot. */
+export const IDP_RANKING_GROUP = "IDP";
+
 export interface LeaguePositionRankings {
+  /** How many players start league-wide, per ranking group (a position, or IDP_RANKING_GROUP). */
   starterCountByPosition: Record<string, number>;
-  /** Highest first, at most lowestRankWorthKeeping(starters) entries per position. Player ids are
-   * kept so a ranked player's rank comes from their own entry, not a re-comparison by value. */
+  /** Which ranking group each position is ranked in: its own position, or IDP_RANKING_GROUP for a
+   * defensive position with no dedicated lineup slot in a league with IDP_FLEX. */
+  rankingGroupByPosition: Record<string, string>;
+  /** Per ranking group, highest first, at most lowestNumberedRank(starters) entries. Player ids
+   * are kept so a ranked player's rank comes from their own entry, not a re-comparison by value. */
   rankedPlayersByPosition: Record<string, RankedPlayer[]>;
+}
+
+const IDP_POSITION_SET = new Set(IDP_FANTASY_POSITIONS);
+
+/**
+ * A defensive position with its own lineup slot is ranked at that position (like any offensive
+ * position). One the league can only start through IDP_FLEX is ranked in the combined IDP list,
+ * because what decides whether such a player starts is how he compares to every defender.
+ */
+function assignRankingGroups(rosterConstruction: Record<string, number>): Record<string, string> {
+  const leagueHasIdpFlex = (rosterConstruction.IDP_FLEX ?? 0) > 0;
+  return Object.fromEntries(
+    TIERED_POSITIONS.map((position) => {
+      const hasDedicatedSlot = (rosterConstruction[position] ?? 0) > 0;
+      const rankedInIdpList = IDP_POSITION_SET.has(position) && !hasDedicatedSlot && leagueHasIdpFlex;
+      return [position, rankedInIdpList ? IDP_RANKING_GROUP : position];
+    }),
+  );
+}
+
+/** Every defender, highest first — the list a flex-only defender is ranked in. */
+function combineDefenderRankings(allRankedPlayersByPosition: Record<string, RankedPlayer[]>): RankedPlayer[] {
+  return IDP_FANTASY_POSITIONS.flatMap((position) => allRankedPlayersByPosition[position] ?? []).sort(
+    (higherRankedPlayer, lowerRankedPlayer) =>
+      lowerRankedPlayer.projectedPointsPerWeek - higherRankedPlayer.projectedPointsPerWeek,
+  );
 }
 
 const TIERED_POSITION_SET = new Set<string>(TIERED_POSITIONS);
@@ -61,21 +96,38 @@ export function buildLeaguePositionRankings({
   for (const [position, positionRankedPlayers] of Object.entries(allRankedPlayersByPosition)) {
     sortedPointsPerWeekByPosition[position] = positionRankedPlayers.map((rankedPlayer) => rankedPlayer.projectedPointsPerWeek);
   }
-  const starterCountByPosition = countLeagueStartersByPosition({
+  const leagueStarterCountByPosition = countLeagueStartersByPosition({
     rosterConstruction,
     teamCount,
     sortedPointsPerWeekByPosition,
   });
+  const rankingGroupByPosition = assignRankingGroups(rosterConstruction);
+
+  // Positions ranked in their own list keep their own starter count. The IDP list's starters are
+  // every defender the league starts, whatever their position.
+  const starterCountByPosition: Record<string, number> = {};
+  const allRankedPlayersByGroup: Record<string, RankedPlayer[]> = { ...allRankedPlayersByPosition };
+  for (const [position, leagueStarterCount] of Object.entries(leagueStarterCountByPosition)) {
+    if (rankingGroupByPosition[position] === position) starterCountByPosition[position] = leagueStarterCount;
+  }
+  if (Object.values(rankingGroupByPosition).includes(IDP_RANKING_GROUP)) {
+    const leagueDefenderStarterCount = IDP_FANTASY_POSITIONS.reduce(
+      (defenderStartersSoFar, position) => defenderStartersSoFar + (leagueStarterCountByPosition[position] ?? 0),
+      0,
+    );
+    if (leagueDefenderStarterCount > 0) starterCountByPosition[IDP_RANKING_GROUP] = leagueDefenderStarterCount;
+    allRankedPlayersByGroup[IDP_RANKING_GROUP] = combineDefenderRankings(allRankedPlayersByPosition);
+  }
 
   const rankedPlayersByPosition: Record<string, RankedPlayer[]> = {};
-  for (const [position, leagueStarterCount] of Object.entries(starterCountByPosition)) {
-    rankedPlayersByPosition[position] = (allRankedPlayersByPosition[position] ?? []).slice(
+  for (const [rankingGroup, leagueStarterCount] of Object.entries(starterCountByPosition)) {
+    rankedPlayersByPosition[rankingGroup] = (allRankedPlayersByGroup[rankingGroup] ?? []).slice(
       0,
-      lowestRankWorthKeeping(leagueStarterCount),
+      lowestNumberedRank(leagueStarterCount),
     );
   }
 
-  return { starterCountByPosition, rankedPlayersByPosition };
+  return { starterCountByPosition, rankingGroupByPosition, rankedPlayersByPosition };
 }
 
 interface PlayerWeeklyProjections {
@@ -143,9 +195,12 @@ function rankEveryPlayerByPosition({
 const SAME_POINTS_PER_WEEK_TOLERANCE = 1e-6;
 
 export interface PlayerPositionPlacement {
-  /** 1-based rank at the position, or null when the player is below every kept entry. */
+  /** 1-based rank within rankingGroup, or null when the player is below every kept entry. */
   positionRank: number | null;
   positionTier: PositionTier | null;
+  /** The list the rank is within — the player's position, or IDP_RANKING_GROUP — or null when the
+   * league doesn't rank this position at all. */
+  rankingGroup: string | null;
 }
 
 /**
@@ -162,9 +217,12 @@ export function placePlayerInPositionRankings(
   }: { playerId: string; projectedPointsPerWeek: number; position: string },
   rankings: LeaguePositionRankings,
 ): PlayerPositionPlacement {
-  const leagueStarterCount = rankings.starterCountByPosition[position];
-  const positionRankedPlayers = rankings.rankedPlayersByPosition[position];
-  if (!leagueStarterCount || !positionRankedPlayers) return { positionRank: null, positionTier: null };
+  const rankingGroup = rankings.rankingGroupByPosition[position] ?? position;
+  const leagueStarterCount = rankings.starterCountByPosition[rankingGroup];
+  const positionRankedPlayers = rankings.rankedPlayersByPosition[rankingGroup];
+  if (!leagueStarterCount || !positionRankedPlayers) {
+    return { positionRank: null, positionTier: null, rankingGroup: null };
+  }
 
   const ownEntryIndex = positionRankedPlayers.findIndex((rankedPlayer) => rankedPlayer.playerId === playerId);
   const playersProjectedHigher =
@@ -174,8 +232,10 @@ export function placePlayerInPositionRankings(
           (rankedPlayer) =>
             rankedPlayer.projectedPointsPerWeek > projectedPointsPerWeek + SAME_POINTS_PER_WEEK_TOLERANCE,
         ).length;
-  if (playersProjectedHigher >= positionRankedPlayers.length) return { positionRank: null, positionTier: "low" };
+  if (playersProjectedHigher >= positionRankedPlayers.length) {
+    return { positionRank: null, positionTier: "low", rankingGroup };
+  }
 
   const positionRank = playersProjectedHigher + 1;
-  return { positionRank, positionTier: getPositionTierForRank(positionRank, leagueStarterCount) };
+  return { positionRank, positionTier: getPositionTierForRank(positionRank, leagueStarterCount), rankingGroup };
 }
