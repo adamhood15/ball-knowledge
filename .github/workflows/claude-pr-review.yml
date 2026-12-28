@@ -26,6 +26,22 @@ jobs:
       id-token: write # The Claude GitHub App uses this to get its short-lived token.
 
     steps:
+      # A review of an out-of-date branch can miss how it fits with newer code. This fails, rather
+      # than skipping, so a green check always means a review happened. Updating the branch counts
+      # as a push, which starts the review again. (A branch with merge conflicts never gets this
+      # far: GitHub doesn't start pull request workflows for one.)
+      - name: Check that the branch is up to date
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_BRANCH: ${{ github.event.pull_request.base.ref }}
+          HEAD_COMMIT: ${{ github.event.pull_request.head.sha }}
+        run: |
+          commits_behind=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BASE_BRANCH...$HEAD_COMMIT" --jq .behind_by)
+          if [ "$commits_behind" -ne 0 ]; then
+            echo "::error title=Not reviewed: branch is out of date::This branch is missing $commits_behind commit(s) from $BASE_BRANCH. Click 'Update branch' on the pull request and the review will start by itself."
+            exit 1
+          fi
+
       - uses: actions/checkout@v4
 
       # So a repeat review doesn't post the same comment twice. Limited to the reviewer's own
