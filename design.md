@@ -88,12 +88,12 @@ mixing jobs is the single most common way this system goes wrong (see
   (bench depth, up to 2×) → **red** (below that). Solid fills, like the injury
   badges, because Tailwind palette classes don't follow the light/dark tokens;
   each fill/text pair is WCAG AA (≥ 4.5:1) against Tailwind 4's real values.
-  The badge always prints the rank too (e.g. `QB #2`, or `IDP flex #10` for a
+  The rank always sits in its own column just before the badge (e.g. `QB #2`, or `IDP flex #10` for a
   player the league can only start in a flex slot, or `Unranked` below the last
   numbered rank) so tier never relies on
   hue alone, and uses the neutral static-box style while a league's rankings
-  are still being built. Every badge is the same fixed size (`h-9 w-20`), wide
-  enough for the longest label, so they line up down a list. Don't reuse these colors for engagement states.
+  are still being built. The rank column (`w-15`) and badge (`h-8 w-12`) are
+  fixed sizes, wide enough for the longest label, so they line up down a list. Don't reuse these colors for engagement states.
 
 - **Scroll bars** (`globals.css`) = pink thumb on the page background, in both
   modes. Never leave a scroll area with the browser's default gray bar; use

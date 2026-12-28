@@ -12,7 +12,8 @@ import { lineupSlotLabel } from "@/lib/leagueSettings/lineupSlotRegistry";
 import { playerImageUrl } from "@/lib/providers/league/sleeper/playerImageUrl";
 import type { PositionTier } from "@/lib/valuation/positionTiers/positionTier";
 
-function ProjectedValueBadge({
+/** His rank in its own column, then his value badge. Both are fixed width so they line up down a list. */
+function PlayerRankAndValue({
   projectedValue,
   projectedPointsPerWeek,
   position,
@@ -33,7 +34,6 @@ function ProjectedValueBadge({
   // rather than showing an invented number.
   const rankingGroupName = positionRankGroup ? lineupSlotLabel(positionRankGroup) : position;
   const isRanked = positionRank !== null && rankingGroupName !== null;
-  const positionRankLabel = positionTier ? (isRanked ? `${rankingGroupName} #${positionRank}` : "Unranked") : null;
   const accessibleDescription = [
     `Projected value ${projectedValue.toFixed(1)}`,
     positionTier ? (isRanked ? `${rankingGroupName} rank ${positionRank}` : "unranked") : null,
@@ -44,20 +44,38 @@ function ProjectedValueBadge({
     .join(", ");
 
   return (
-    <span
-      data-testid="player-value-score"
-      role="img"
-      aria-label={accessibleDescription}
-      title={accessibleDescription}
-      className={`flex h-9 w-20 flex-shrink-0 flex-col items-center justify-center rounded-none border tabular-nums leading-tight shadow-[2px_2px_0_0_var(--color-neutral-shadow)] ${badgeColorClasses}`}
-    >
-      <span className="text-xs font-semibold">{projectedValue.toFixed(1)}</span>
-      {positionRankLabel ? <span className="whitespace-nowrap text-[10px] font-medium">{positionRankLabel}</span> : null}
-    </span>
+    <>
+      {positionTier ? (
+        // Hidden from screen readers because the badge's description already includes the rank.
+        <span
+          data-testid="player-rank"
+          aria-hidden="true"
+          className="flex w-15 flex-shrink-0 flex-col items-center whitespace-nowrap text-[11px] leading-tight text-muted-text tabular-nums"
+        >
+          {isRanked ? (
+            <>
+              <span>{rankingGroupName}</span>{" "}
+              <span className="text-sm font-semibold text-body-text">#{positionRank}</span>
+            </>
+          ) : (
+            "Unranked"
+          )}
+        </span>
+      ) : null}
+      <span
+        data-testid="player-value-score"
+        role="img"
+        aria-label={accessibleDescription}
+        title={accessibleDescription}
+        className={`flex h-8 w-12 flex-shrink-0 items-center justify-center rounded-none border text-sm font-semibold tabular-nums shadow-[2px_2px_0_0_var(--color-neutral-shadow)] ${badgeColorClasses}`}
+      >
+        {projectedValue.toFixed(1)}
+      </span>
+    </>
   );
 }
 
-/** One player: photo, name, injury, team and bye, and his value badge. Rendered inside a list. */
+/** One player: photo, name, injury, team and bye, then his rank and value badge. Rendered inside a list. */
 export function PlayerCard({
   player,
   availability,
@@ -100,7 +118,7 @@ export function PlayerCard({
         {playerDetail ? <span className="truncate text-xs text-muted-text">{playerDetail}</span> : null}
       </div>
       {player.projectedValue != null && player.projectedPointsPerWeek != null ? (
-        <ProjectedValueBadge
+        <PlayerRankAndValue
           projectedValue={player.projectedValue}
           projectedPointsPerWeek={player.projectedPointsPerWeek}
           position={player.position}
