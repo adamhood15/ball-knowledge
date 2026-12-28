@@ -56,21 +56,6 @@ describe("ScrollingPlayerCards", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it.each([
-    ["FLEX", "Flex rank"],
-    ["TE", "TE rank"],
-    ["ALL", "Position rank"],
-  ])("heads the columns with the rank, the player and the value rating on the %s tab", (tabName, rankHeading) => {
-    render(<ScrollingPlayerCards leagueId="league-1" tabName={tabName} initialPlayers={[]} initialNextOffset={null} />);
-
-    const [columnHeadings] = screen.getAllByTestId("player-column-headings");
-    expect([...columnHeadings!.children].map((heading) => heading.textContent)).toEqual([
-      rankHeading,
-      "Player",
-      "Value rating",
-    ]);
-  });
-
   it("leaves the position out of each rank when the heading already says it, but not on the All tab", () => {
     const rankedPlayer = { ...listedPlayer("1"), positionRank: 4 };
     const { unmount } = render(

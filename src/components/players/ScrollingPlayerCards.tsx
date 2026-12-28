@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PlayerCard } from "@/components/leagues/PlayerCard";
-import { PlayerColumnHeadings } from "@/components/players/PlayerColumnHeadings";
 import { playerAvailabilityLabel } from "@/components/players/playerAvailabilityLabel";
 import { Button } from "@/components/ui/Button";
 import type { ListedPlayer } from "@/lib/leaguePlayers/getLeaguePlayerList";
@@ -68,7 +67,6 @@ export function ScrollingPlayerCards({
 
   return (
     <>
-      <PlayerColumnHeadings tabName={tabName} />
       <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {players.map((player) => (
           <PlayerCard

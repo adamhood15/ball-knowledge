@@ -17,17 +17,13 @@ function HeadingsForOneColumnOfCards({ rankHeading, className = "" }: { rankHead
 }
 
 /**
- * Column headings that stay in view under the app header while the cards scroll. Hidden from
- * screen readers, since every card's own description already spells out its rank and value.
+ * What each column of the player cards below shows. Hidden from screen readers, since every card's
+ * own description already spells out its rank and value.
  */
 export function PlayerColumnHeadings({ tabName }: { tabName: string }) {
   const rankHeading = tabName === ALL_PLAYERS_LIST ? "Position rank" : `${lineupSlotLabel(tabName)} rank`;
   return (
-    // Slightly wider than the cards, so their shadows don't show beside it as they pass underneath.
-    <div
-      aria-hidden="true"
-      className="-mx-1 px-1 sticky top-(--app-header-height) z-[5] grid grid-cols-1 gap-2 border-b-2 border-card-border/40 bg-background py-2 sm:grid-cols-2"
-    >
+    <div aria-hidden="true" className="grid grid-cols-1 gap-2 pb-2 sm:grid-cols-2">
       <HeadingsForOneColumnOfCards rankHeading={rankHeading} />
       {/* The cards sit two across on wider screens, so the second column gets its own headings. */}
       <HeadingsForOneColumnOfCards rankHeading={rankHeading} className="hidden sm:flex" />
