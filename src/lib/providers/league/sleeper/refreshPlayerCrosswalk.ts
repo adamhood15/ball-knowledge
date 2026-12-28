@@ -1,22 +1,28 @@
 import type { PrismaClient } from "@/generated/prisma/client";
-import { toFantasyPosition } from "@/lib/leagueSettings/fantasyPositions";
 import { getTeamByeWeek } from "@/lib/nfl/teamByeWeeks";
+import type { PlayerPositions } from "@/lib/providers/league/LeagueProvider";
 import { isPlayerCrosswalkStale, type PlayerCrosswalkClock } from "@/lib/providers/league/sleeper/playerCrosswalkClock";
+import {
+  readPlatformPlayerPositions,
+  type SleeperPlayerPositionFields,
+} from "@/lib/providers/league/sleeper/playerPositions";
 import { normalizePlayerName } from "@/lib/trade/normalizePlayerName";
 
 const SLEEPER_PLAYER_LIST_URL = "https://api.sleeper.app/v1/players/nfl";
 const UPSERT_BATCH_SIZE = 25;
 
-interface SleeperPlayerResponse {
+interface SleeperPlayerResponse extends SleeperPlayerPositionFields {
   player_id: string;
   full_name?: string;
   first_name?: string;
   last_name?: string;
-  position?: string | null;
   team?: string | null;
   active?: boolean;
   injury_status?: string | null;
 }
+
+/** A player at least one league could start, with his positions in the app's own names. */
+type FantasyRelevantSleeperPlayer = SleeperPlayerResponse & PlayerPositions;
 
 type FetchImpl = (url: string) => Promise<Response>;
 
@@ -25,22 +31,21 @@ function playerDisplayName(player: SleeperPlayerResponse): string {
   return [player.first_name, player.last_name].filter(Boolean).join(" ");
 }
 
-async function fetchFantasyRelevantSleeperPlayers(fetchImpl: FetchImpl): Promise<SleeperPlayerResponse[]> {
+async function fetchFantasyRelevantSleeperPlayers(fetchImpl: FetchImpl): Promise<FantasyRelevantSleeperPlayer[]> {
   const response = await fetchImpl(SLEEPER_PLAYER_LIST_URL);
   if (!response.ok) {
     throw new Error(`Sleeper player list request failed with status ${response.status}`);
   }
   const playersById: Record<string, SleeperPlayerResponse> = await response.json();
-  // Stored under their fantasy position (a DE becomes DL), the one league slots and rankings use.
   return Object.values(playersById).flatMap((player) => {
-    const fantasyPosition = toFantasyPosition(player.position ?? null);
-    return fantasyPosition ? [{ ...player, position: fantasyPosition }] : [];
+    const playerPositions = readPlatformPlayerPositions(player);
+    return playerPositions ? [{ ...player, ...playerPositions }] : [];
   });
 }
 
 async function upsertPlayers(
   prisma: Pick<PrismaClient, "player">,
-  players: SleeperPlayerResponse[],
+  players: FantasyRelevantSleeperPlayer[],
 ): Promise<void> {
   for (let batchStart = 0; batchStart < players.length; batchStart += UPSERT_BATCH_SIZE) {
     const batch = players.slice(batchStart, batchStart + UPSERT_BATCH_SIZE);
@@ -54,7 +59,8 @@ async function upsertPlayers(
             canonicalId: player.player_id,
             name: displayName,
             normalizedName: normalizePlayerName(displayName),
-            position: player.position!,
+            position: player.position,
+            eligiblePositions: player.eligiblePositions,
             nflTeam: player.team ?? null,
             byeWeek,
             active: player.active ?? true,
@@ -64,7 +70,8 @@ async function upsertPlayers(
           update: {
             name: displayName,
             normalizedName: normalizePlayerName(displayName),
-            position: player.position!,
+            position: player.position,
+            eligiblePositions: player.eligiblePositions,
             nflTeam: player.team ?? null,
             byeWeek,
             active: player.active ?? true,

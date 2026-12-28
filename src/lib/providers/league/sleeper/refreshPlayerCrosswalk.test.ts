@@ -142,6 +142,34 @@ describe("refreshSleeperPlayerCrosswalkIfStale", () => {
     });
   });
 
+  it("stores every position a player can start at, and includes fullbacks as running backs", async () => {
+    const fetchImpl = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        "1": { player_id: "1", full_name: "Kyle Juszczyk", position: "FB", fantasy_positions: ["RB"], team: "SF" },
+        "2": { player_id: "2", full_name: "Danielle Hunter", position: "DE", fantasy_positions: ["DL", "LB"], team: "HOU" },
+      }),
+    })) as unknown as typeof fetch;
+    const prisma = fakePlayerUpsertClient();
+
+    await refreshSleeperPlayerCrosswalkIfStale({
+      clock: fakeClock(null),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      prisma: prisma as any,
+      fetchImpl,
+      now: new Date(),
+    });
+
+    const [fullbackUpsert, defenderUpsert] = prisma.upsertCalls as { create: object; update: object }[];
+    for (const written of [fullbackUpsert!.create, fullbackUpsert!.update]) {
+      expect(written).toMatchObject({ position: "RB", eligiblePositions: ["RB"] });
+    }
+    for (const written of [defenderUpsert!.create, defenderUpsert!.update]) {
+      expect(written).toMatchObject({ position: "DL", eligiblePositions: ["DL", "LB"] });
+    }
+  });
+
   it("captures Sleeper's real active/inactive status instead of always defaulting to active", async () => {
     const clock = fakeClock(null);
     const fetchImpl = vi.fn(async () => ({

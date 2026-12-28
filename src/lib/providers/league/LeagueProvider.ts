@@ -1,11 +1,14 @@
+import type { FantasyPosition } from "@/lib/leagueSettings/lineupSlotRegistry";
+
 export type LeagueMode = "REDRAFT" | "DYNASTY";
 
 export interface LeagueProviderLeagueInfo {
   externalLeagueId: string;
   name: string;
   season: string;
-  /** Raw starting-lineup slot list as the platform reports it, e.g. ["QB","RB","RB","FLEX","BN","BN"]. */
-  rosterPositionSlots: string[];
+  /** One entry per lineup slot, in the app's slot names (see lineupSlotRegistry), e.g.
+   * ["QB","RB","RB","FLEX","BENCH","BENCH"]. A slot the app doesn't know keeps its platform name. */
+  lineupSlots: string[];
   /** Stat category -> point value, in the platform's own stat category naming. */
   scoringSettings: Record<string, number>;
   leagueMode: LeagueMode;
@@ -13,8 +16,18 @@ export interface LeagueProviderLeagueInfo {
 
 export interface LeagueProviderRosterPlayer {
   canonicalPlayerId: string;
-  /** The specific starting slot this player fills (e.g. "QB", "RB", "FLEX"), or null if benched. */
+  /** The specific starting slot this player fills (e.g. "QB", "RB", "FLEX"), or null if he's benched
+   * or the platform's data doesn't say which slot he fills. */
   rosterSlot: string | null;
+}
+
+/** A player's positions in the app's own names. Each platform's adapter has its own
+ * readPlatformPlayerPositions that turns that platform's fields into this shape. */
+export interface PlayerPositions {
+  /** The one position he's shown and ranked at. */
+  position: FantasyPosition;
+  /** Every position he can start at, in the app's display order. */
+  eligiblePositions: FantasyPosition[];
 }
 
 export interface LeagueProviderTeamRecord {
@@ -45,8 +58,8 @@ export interface LeagueProviderMember {
 
 export interface LeagueProvider {
   getLeagueInfo(externalLeagueId: string): Promise<LeagueProviderLeagueInfo>;
-  /** rosterPositionSlots (from getLeagueInfo) determines each starter's rosterSlot label. */
-  getRosters(externalLeagueId: string, rosterPositionSlots: string[]): Promise<LeagueProviderRoster[]>;
+  /** lineupSlots (from getLeagueInfo) determines each starter's rosterSlot label. */
+  getRosters(externalLeagueId: string, lineupSlots: string[]): Promise<LeagueProviderRoster[]>;
   getScoringSettings(externalLeagueId: string): Promise<Record<string, number>>;
   getLeagueMembers(externalLeagueId: string): Promise<LeagueProviderMember[]>;
 }

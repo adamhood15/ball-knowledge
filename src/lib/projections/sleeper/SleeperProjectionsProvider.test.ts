@@ -68,6 +68,19 @@ describe("SleeperProjectionsProvider", () => {
     });
   });
 
+  it("includes a fullback under RB, the position Sleeper lets him start at", async () => {
+    const fullbackEntry = {
+      player_id: "1379",
+      player: { first_name: "Kyle", last_name: "Juszczyk", position: "FB", fantasy_positions: ["RB"], team: "SF" },
+      stats: { rush_yd: 4 },
+    };
+    const provider = new SleeperProjectionsProvider(fakeFetch([fullbackEntry]));
+
+    const [fullbackProjection] = await provider.getWeeklyProjections("2026", 16);
+
+    expect(fullbackProjection).toMatchObject({ externalPlayerId: "1379", position: "RB" });
+  });
+
   it("maps a player's raw weekly stats into the canonical stat-line keys", async () => {
     const fetchImpl = fakeFetch(weekSixFixture);
     const provider = new SleeperProjectionsProvider(fetchImpl);

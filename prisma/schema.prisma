@@ -173,6 +173,9 @@ model Player {
   // "devon achane"), so a query like "devon" matches without the user typing the apostrophe.
   normalizedName String
   position       String
+  // Every position the player can start at (e.g. DL and LB), in the app's own position names.
+  // Empty means not known yet: rows from before this column existed fill in on the next refresh.
+  eligiblePositions String[] @default([])
   nflTeam        String?
   byeWeek        Int?
   // Sleeper's own active/inactive flag — false once a player is no longer on an NFL roster
