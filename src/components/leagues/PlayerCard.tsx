@@ -37,7 +37,7 @@ function PlayerRank({ player }: { player: TeamRosterPlayer }) {
     <span
       data-testid="player-rank"
       aria-hidden="true"
-      className="flex w-15 flex-shrink-0 flex-col items-center whitespace-nowrap text-[11px] leading-tight text-muted-text tabular-nums"
+      className="flex w-10 flex-shrink-0 flex-col items-center text-center text-[10px] leading-tight text-muted-text tabular-nums"
     >
       {ranking?.rank != null ? (
         <>
