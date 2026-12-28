@@ -1,9 +1,8 @@
 import { isStartingSlot, lineupSlotLabel, type LineupSlotName } from "@/lib/leagueSettings/lineupSlotRegistry";
-
-export const ALL_PLAYERS_TAB = "ALL";
+import { ALL_PLAYERS_LIST } from "@/lib/valuation/positionTiers/leaguePositionRankings";
 
 export interface PlayerListTab {
-  /** ALL_PLAYERS_TAB, or the lineup slot whose ranking list the tab shows. */
+  /** ALL_PLAYERS_LIST, or the lineup slot whose ranking list the tab shows. */
   name: string;
   label: string;
 }
@@ -33,7 +32,7 @@ export function getPlayerListTabs(rosterConstruction: Record<string, number>): P
     (slotName) => isStartingSlot(slotName) && (rosterConstruction[slotName] ?? 0) > 0,
   );
   return [
-    { name: ALL_PLAYERS_TAB, label: "All" },
+    { name: ALL_PLAYERS_LIST, label: "All" },
     ...leagueSlots.map((slotName) => ({ name: slotName, label: lineupSlotLabel(slotName) })),
   ];
 }

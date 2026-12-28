@@ -89,7 +89,8 @@ mixing jobs is the single most common way this system goes wrong (see
   badges, because Tailwind palette classes don't follow the light/dark tokens;
   each fill/text pair is WCAG AA (≥ 4.5:1) against Tailwind 4's real values.
   The badge always prints the rank too (e.g. `QB #2`, or `IDP flex #10` for a
-  player the league can only start in a flex slot) so tier never relies on
+  player the league can only start in a flex slot, or `Unranked` below the last
+  numbered rank) so tier never relies on
   hue alone, and uses the neutral static-box style while a league's rankings
   are still being built. Don't reuse these colors for engagement states.
 

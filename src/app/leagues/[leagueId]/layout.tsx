@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { canViewLeague } from "@/lib/leagues/canViewLeague";
 import { prisma } from "@/lib/prisma";
 
 export default async function LeagueLayout({
@@ -16,16 +17,7 @@ export default async function LeagueLayout({
     redirect("/sign-in");
   }
 
-  const league = await prisma.league.findUnique({ where: { id: leagueId } });
-  if (!league) {
-    notFound();
-  }
-
-  const isCommissioner = league.createdByUserId === session.user.id;
-  const ownsATeamInLeague = isCommissioner
-    ? true
-    : Boolean(await prisma.team.findFirst({ where: { leagueId, ownerId: session.user.id } }));
-  if (!isCommissioner && !ownsATeamInLeague) {
+  if (!(await canViewLeague({ prisma, leagueId, userId: session.user.id }))) {
     notFound();
   }
 

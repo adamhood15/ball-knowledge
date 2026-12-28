@@ -29,14 +29,14 @@ function ProjectedValueBadge({
 }) {
   const badgeColorClasses = positionTier ? POSITION_TIER_BADGE_CLASSES[positionTier] : UNTIERED_BADGE_CLASSES;
   // The rank is within whichever list the player was ranked in (e.g. "IDP flex" for a flex-only
-  // defender). Shown only once the league is ranked; a bottom-tier player below every ranked player
-  // gets the list name alone rather than an invented rank number.
+  // defender). Shown only once the league is ranked. A player below every numbered rank says so
+  // rather than showing an invented number.
   const rankingGroupName = positionRankGroup ? lineupSlotLabel(positionRankGroup) : position;
-  const positionRankLabel =
-    positionTier && rankingGroupName ? `${rankingGroupName}${positionRank ? ` #${positionRank}` : ""}` : null;
+  const isRanked = positionRank !== null && rankingGroupName !== null;
+  const positionRankLabel = positionTier ? (isRanked ? `${rankingGroupName} #${positionRank}` : "Unranked") : null;
   const accessibleDescription = [
     `Projected value ${projectedValue.toFixed(1)}`,
-    positionRank && rankingGroupName ? `${rankingGroupName} rank ${positionRank}` : null,
+    positionTier ? (isRanked ? `${rankingGroupName} rank ${positionRank}` : "unranked") : null,
     positionTier ? POSITION_TIER_DESCRIPTIONS[positionTier] : null,
     `${projectedPointsPerWeek.toFixed(1)} points per week`,
   ]

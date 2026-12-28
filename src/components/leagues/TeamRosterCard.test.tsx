@@ -259,7 +259,7 @@ describe("TeamRosterCard", () => {
     );
   });
 
-  it("labels a bottom-tier player below every ranked player by position only, without a made-up rank", () => {
+  it("labels a player below every ranked player as unranked, without a made-up rank", () => {
     render(
       <TeamRosterCard
         players={[
@@ -276,8 +276,8 @@ describe("TeamRosterCard", () => {
     );
 
     const valueBadge = screen.getByTestId("player-value-score");
-    expect(valueBadge).toHaveTextContent("WR");
-    expect(valueBadge).not.toHaveTextContent("#");
+    expect(valueBadge).toHaveTextContent("9.0Unranked");
+    expect(valueBadge).toHaveAccessibleName("Projected value 9.0, unranked, bottom tier at position, 3.0 points per week");
     expect(valueBadge.className).toContain("bg-red");
   });
 

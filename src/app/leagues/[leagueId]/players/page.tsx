@@ -11,15 +11,15 @@ export default async function LeaguePlayersPage({
   searchParams,
 }: {
   params: Promise<{ leagueId: string }>;
-  searchParams: Promise<{ position?: string | string[]; page?: string | string[] }>;
+  searchParams: Promise<{ position?: string | string[] }>;
 }) {
   // Access to the league is already enforced by the layout for this route segment.
-  const [{ leagueId }, { position, page }] = await Promise.all([params, searchParams]);
+  const [{ leagueId }, { position }] = await Promise.all([params, searchParams]);
   const playerList = await getLeaguePlayerList({
     prisma,
     leagueId,
     requestedTabName: firstValue(position),
-    requestedPageNumber: Number(firstValue(page) ?? 1),
+    offset: 0,
   });
 
   return (

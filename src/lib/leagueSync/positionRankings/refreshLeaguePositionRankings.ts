@@ -2,6 +2,10 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { getTeamByeWeek } from "@/lib/nfl/teamByeWeeks";
 import type { ProjectionsProvider, WeeklyPlayerProjection } from "@/lib/projections/ProjectionsProvider";
 import { SleeperProjectionsProvider } from "@/lib/projections/sleeper/SleeperProjectionsProvider";
+import {
+  createUpstashLeaguePlayerOrderCache,
+  type LeaguePlayerOrderCache,
+} from "@/lib/leagueSync/positionRankings/leaguePlayerOrderCache";
 import { getRemainingWeekNumbers } from "@/lib/valuation/getRemainingWeekNumbers";
 import { buildLeaguePositionRankings } from "@/lib/valuation/positionTiers/leaguePositionRankings";
 import {
@@ -29,6 +33,7 @@ export async function refreshLeaguePositionRankings({
   prisma,
   projectionsProvider,
   cache,
+  playerOrderCache,
   byeWeekForNflTeam,
   nowUnixSeconds,
 }: {
@@ -38,6 +43,7 @@ export async function refreshLeaguePositionRankings({
   prisma: Pick<PrismaClient, "league">;
   projectionsProvider: ProjectionsProvider;
   cache: LeaguePositionRankingsCache;
+  playerOrderCache: LeaguePlayerOrderCache;
   byeWeekForNflTeam: (nflTeam: string | null) => number | null;
   nowUnixSeconds: () => number;
 }): Promise<void> {
@@ -51,7 +57,7 @@ export async function refreshLeaguePositionRankings({
     const remainingWeeks = getRemainingWeekNumbers({ currentWeek, byeWeek: null });
     const weeklyProjections = await fetchWeeksInBatches(projectionsProvider, season, remainingWeeks);
 
-    const rankings = buildLeaguePositionRankings({
+    const { playerIdsByList, ...rankings } = buildLeaguePositionRankings({
       weeklyProjections,
       currentWeek,
       scoringSettings: (league.scoringSettings as Record<string, number> | null) ?? {},
@@ -59,6 +65,8 @@ export async function refreshLeaguePositionRankings({
       teamCount: league._count.teams,
       byeWeekForNflTeam,
     });
+    // The order goes first, so a page that finds rankings always finds it.
+    await playerOrderCache.set(leagueId, season, currentWeek, playerIdsByList);
     await cache.set(leagueId, season, currentWeek, { rankings, computedAtUnixSeconds: nowUnixSeconds() });
   } catch (error) {
     console.error(`Failed to refresh position rankings for league ${leagueId}:`, error);
@@ -84,6 +92,7 @@ async function fetchWeeksInBatches(
 export function createLeaguePositionRankingsRefresh(prisma: Pick<PrismaClient, "league">) {
   const projectionsProvider = new SleeperProjectionsProvider();
   const cache = createUpstashLeaguePositionRankingsCache();
+  const playerOrderCache = createUpstashLeaguePlayerOrderCache();
   return ({ leagueId, season, currentWeek }: { leagueId: string; season: string; currentWeek: number }) =>
     refreshLeaguePositionRankings({
       leagueId,
@@ -92,6 +101,7 @@ export function createLeaguePositionRankingsRefresh(prisma: Pick<PrismaClient, "
       prisma,
       projectionsProvider,
       cache,
+      playerOrderCache,
       byeWeekForNflTeam: getTeamByeWeek,
       nowUnixSeconds: () => Math.floor(Date.now() / 1000),
     });
