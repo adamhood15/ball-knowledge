@@ -13,6 +13,8 @@ A progressive web app that lets a fantasy football league:
 4. Support both redraft and dynasty league modes
 5. Log in via Google OAuth or email
 
+**Direction change (decided 2026-12-28):** the app is growing from a trade evaluator into a broader decision-making tool for managing a fantasy team. Trade evaluation stays a core feature, alongside views that help a manager decide what to do next: a waiver-wire page with the same values and ranks, suggested players to add, and suggested trade offers. The phases below still apply; the new views are tracked in the architecture to-do list under Phase 3 and will be given phases of their own as they're scheduled.
+
 ---
 
 ## 2. Tech stack
@@ -147,6 +149,30 @@ Build in this order, each with its own test suite:
 - **Labeled components and a real value badge.** Each stage returns labeled `{ component, impact, direction, magnitude }` objects now rather than waiting for Phase 6, and the roster's colored value badge is driven by the real projected value instead of placeholder data.
 
 **Provider history:** this phase originally planned to use the FantasyPros public API (see section 2's original decision). That didn't hold up on the free tier — every response capped at the top 10 players per position, and week-specific queries (`?week=N`) returned no data at all — so there was no way to get real per-week projections for a full league's rosterable pool. `FantasyProsProvider` was built, then replaced with `SleeperProjectionsProvider` (commit `2855c82`): Sleeper's own undocumented weekly projections endpoint, free, no API key, no per-position cap, and returns real data for any specific week. See section 2 for the licensing caveat (non-commercial use only) that comes with that swap.
+
+**Next steps (agreed order, 2026-12-28).** Each is its own branch and stops for review before the next:
+1. Position and lineup-slot registry, with slot-driven rankings (single `SUPER_FLEX` name, read Sleeper's `fantasy_positions`, every Sleeper slot type, slot adapters per platform).
+2. Season window through the league's championship week, with the NFL calendar and bye weeks from ESPN behind `NflCalendarProvider`.
+3. Cache versioning (deploy-scoped keys plus shape checks on read).
+4. Background jobs on Upstash QStash, with a development fallback, and fresh player data on app open.
+5. The app's own player IDs (one column per platform) and the stat vocabulary, with shared adapter contract tests.
+6. The valuation output contract, carrying both rest-of-season and dynasty values.
+7. Dynasty value.
+Then: waiver-wire page, add suggestions, trade-offer suggestions. Rank numbering stays at 3× starters until reviewed against real rankings.
+
+**Architecture decisions (decided 2026-12-28) — details of the steps above:**
+- **Own player IDs.** The app issues its own player ID, independent of Sleeper, ESPN or any other source. Each platform's ID is its own unique, indexed column on `Player` (`sleeperId`, `espnId`, later `yahooId` — one column per platform, added when the platform is), replacing the `platformIdCrosswalk` JSON; roster snapshots, caches and valuations store only the app's ID. Replaces using Sleeper's `player_id` as `Player.canonicalId`.
+- **App stat vocabulary.** Sleeper's stat names are the app's canonical stat keys; every other projections/stats provider translates into them inside its own adapter.
+- **Shared adapter contract tests.** One test suite every `LeagueProvider` / `ProjectionsProvider` implementation must pass against its own recorded fixtures.
+- **Single position and lineup-slot registry.** One module defines the app's positions and lineup slots (eligibility, display order, colors); every consumer reads from it. Platform vocabulary (Sleeper's `SUPER_FLEX`, ESPN slot IDs) is translated in each adapter; a league's own slots and a player's own eligible positions come from the synced platform data, not code.
+- **Slot-driven rankings.** A league's ranking lists come from its own lineup slots: a list per position it has a slot for, and a list per flex-type slot (FLEX, SUPER_FLEX, IDP_FLEX…) holding every eligible player. Replaces the special-cased IDP rule. Only slots the league actually has get lists. A flex list's starter count scales with the league (teams × eligible starting slots); ranks are numbered to 3× starters and anyone below shows as unranked. Player cards show both the position rank and the flex rank, each color-coded (to be revisited after seeing it).
+- **Every slot type, handled from the start (do early).** The registry covers each of Sleeper's lineup slot types — QB, RB, WR, TE, K, DEF, DL, LB, DB, FLEX (RB/WR/TE), WRRB_FLEX (RB/WR), REC_FLEX (WR/TE), SUPER_FLEX (QB/RB/WR/TE), IDP_FLEX (DL/LB/DB), BN/IR/TAXI — and every consumer (starter counts, ranking lists, badges, custom leagues) reads it, instead of only the starter count knowing the narrower flex types as today.
+- **Sleeper's slot names are the app's slot names** (`SUPER_FLEX`, not `SUPERFLEX`); custom leagues use them directly, and every other platform's slot vocabulary is translated in its adapter from the outset. What each slot accepts isn't in Sleeper's API, so the registry defines it, unknown slot names are flagged rather than guessed, and each sync checks real lineups against the registry and logs any player in a slot the registry says he can't fill.
+- **NFL calendar from ESPN's free public API**, not Sleeper: current season and week, the week calendar, and each team's bye week, behind an `NflCalendarProvider` interface. League-specific settings (playoff weeks) still come from each league's own platform.
+- **Two values in dynasty leagues.** Every player has a rest-of-season value; dynasty leagues also get a long-term dynasty value. Redraft leagues never show the dynasty value; dynasty leagues show both on the same player card — no win-now/future toggle, since a forgotten toggle would silently mislead.
+- **Waiver-wire page (to do, part of the direction change above).** A page to browse unrostered players with the same value badges and position/flex ranks, so a manager with injured starters can find a fill-in. Rankings already cover free agents; there's just no screen that lists them.
+- **Background jobs via Upstash QStash.** Scheduled, retried refresh jobs call protected job routes, built as they would be without rate limits; development uses a gentler fallback so local work doesn't burn through Sleeper's limits. Pages read caches, with the current on-demand refresh kept as a fallback.
+- **Cache versioning:** cache keys are scoped to the deployment (fresh caches each deploy), and every cached entry is checked against its expected shape on read, with a mismatch treated as a miss.
 
 ### Phase 4 — Roster context module (Stage 4, part 1)
 - Replacement value calculator: for a given roster, compute each starter's marginal value over next-best bench option at the same position, with "starter" determined by the league's actual `rosterConstruction` slots — not a hardcoded position layout
