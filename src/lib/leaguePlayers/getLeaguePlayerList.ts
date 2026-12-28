@@ -18,8 +18,10 @@ import { getCurrentNflSeason, getCurrentNflWeek } from "@/lib/providers/league/s
 export const PLAYERS_PER_PAGE = 50;
 
 export interface ListedPlayer extends TeamRosterPlayer {
-  /** The team in this league that has him as of the last sync, or null when he's available. */
+  /** The team in this league that has him as of the last sync, or null when no synced roster does. */
   rosteredByTeamName: string | null;
+  /** False when no synced roster has him but one is missing, so he may belong to that team. */
+  isAvailabilityKnown: boolean;
 }
 
 export interface LeaguePlayerList {
@@ -32,6 +34,8 @@ export interface LeaguePlayerList {
   pageCount: number;
   /** When the oldest of the league's current rosters was synced, or null if none ever were. */
   rostersSyncedAt: Date | null;
+  /** False when any team in the league has no synced roster. */
+  hasEveryRoster: boolean;
 }
 
 /** One page of a league's ranked players, free agents included, for one tab of the Players page. */
@@ -41,7 +45,7 @@ export async function getLeaguePlayerList({
   requestedTabName,
   requestedPageNumber,
 }: {
-  prisma: Pick<PrismaClient, "league" | "player" | "roster">;
+  prisma: Pick<PrismaClient, "league" | "player" | "roster" | "team">;
   leagueId: string;
   requestedTabName: string | undefined;
   requestedPageNumber: number;
@@ -52,7 +56,7 @@ export async function getLeaguePlayerList({
   });
   const tabs = getPlayerListTabs((league.rosterConstruction as Record<string, number> | null) ?? {});
   const selectedTab = selectPlayerListTab(tabs, requestedTabName);
-  const emptyList = { tabs, selectedTab, players: [], pageNumber: 1, pageCount: 1, rostersSyncedAt: null };
+  const emptyList = { tabs, selectedTab, players: [], pageNumber: 1, pageCount: 1, rostersSyncedAt: null, hasEveryRoster: false };
 
   try {
     const [currentWeek, season] = await Promise.all([getCurrentNflWeek(), getCurrentNflSeason()]);
@@ -64,10 +68,12 @@ export async function getLeaguePlayerList({
     const pageNumber = clampPageNumber(requestedPageNumber, pageCount);
     const pagePlayerIds = rankedPlayerIds.slice((pageNumber - 1) * PLAYERS_PER_PAGE, pageNumber * PLAYERS_PER_PAGE);
 
-    const [listedPlayers, teamRosters] = await Promise.all([
+    const [listedPlayers, teamRosters, teamCount] = await Promise.all([
       loadPlayersInOrder(prisma, pagePlayerIds),
       getLatestLeagueRosters({ prisma, leagueId }),
+      prisma.team.count({ where: { leagueId } }),
     ]);
+    const hasEveryRoster = teamCount > 0 && teamRosters.length >= teamCount;
     const teamNameByPlayerId = mapPlayersToTeamNames(teamRosters);
 
     const valuedPlayers = await valueAndRankPlayers({
@@ -86,10 +92,12 @@ export async function getLeaguePlayerList({
       players: valuedPlayers.map((player) => ({
         ...player,
         rosteredByTeamName: teamNameByPlayerId.get(player.canonicalPlayerId) ?? null,
+        isAvailabilityKnown: hasEveryRoster || teamNameByPlayerId.has(player.canonicalPlayerId),
       })),
       pageNumber,
       pageCount,
       rostersSyncedAt: oldestSyncTime(teamRosters),
+      hasEveryRoster,
     };
   } catch (error) {
     console.error(`Failed to load the player list for league ${leagueId}:`, error);

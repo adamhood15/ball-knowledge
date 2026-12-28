@@ -26,6 +26,7 @@ function listedPlayer(canonicalPlayerId: string, rosteredByTeamName: string | nu
     positionRankGroup: "FLEX",
     rosterSlot: null,
     rosteredByTeamName,
+    isAvailabilityKnown: true,
   };
 }
 
@@ -42,6 +43,7 @@ function renderList(overrides: Partial<LeaguePlayerListData> = {}) {
         pageNumber: 1,
         pageCount: 1,
         rostersSyncedAt: new Date("2026-12-28T10:00:00Z"),
+        hasEveryRoster: true,
         ...overrides,
       }}
     />,
@@ -83,6 +85,21 @@ describe("LeaguePlayerList", () => {
     expect(screen.getByRole("status")).toHaveTextContent(/rosters last synced 82 days ago.*may be out of date/i);
     expect(screen.getByRole("link", { name: /sync the league/i })).toHaveAttribute("href", "/dashboard");
   });
+
+  it.each([new Date("2026-12-28T10:00:00Z"), null])(
+    "warns and calls availability unknown when a team's roster is missing (last sync: %s)",
+    (rostersSyncedAt) => {
+      renderList({
+        rostersSyncedAt,
+        hasEveryRoster: false,
+        players: [{ ...listedPlayer("2", null), isAvailabilityKnown: false }],
+      });
+
+      expect(screen.getByRole("status")).toHaveTextContent(/some teams' rosters haven't synced/i);
+      expect(screen.getByRole("link", { name: /sync the league again/i })).toHaveAttribute("href", "/dashboard");
+      expect(screen.getByTestId("roster-player-row")).toHaveTextContent("Availability unknown");
+    },
+  );
 
   it("doesn't warn about rosters synced within the last day", () => {
     renderList();
