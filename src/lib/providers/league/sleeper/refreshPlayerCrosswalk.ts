@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@/generated/prisma/client";
-import { isFantasyRelevantPosition } from "@/lib/leagueSettings/fantasyPositions";
+import { toFantasyPosition } from "@/lib/leagueSettings/fantasyPositions";
 import { getTeamByeWeek } from "@/lib/nfl/teamByeWeeks";
 import { isPlayerCrosswalkStale, type PlayerCrosswalkClock } from "@/lib/providers/league/sleeper/playerCrosswalkClock";
 import { normalizePlayerName } from "@/lib/trade/normalizePlayerName";
@@ -31,7 +31,11 @@ async function fetchFantasyRelevantSleeperPlayers(fetchImpl: FetchImpl): Promise
     throw new Error(`Sleeper player list request failed with status ${response.status}`);
   }
   const playersById: Record<string, SleeperPlayerResponse> = await response.json();
-  return Object.values(playersById).filter((player) => isFantasyRelevantPosition(player.position ?? null));
+  // Stored under their fantasy position (a DE becomes DL), the one league slots and rankings use.
+  return Object.values(playersById).flatMap((player) => {
+    const fantasyPosition = toFantasyPosition(player.position ?? null);
+    return fantasyPosition ? [{ ...player, position: fantasyPosition }] : [];
+  });
 }
 
 async function upsertPlayers(

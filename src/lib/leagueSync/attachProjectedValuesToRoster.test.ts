@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { TeamRosterPlayer } from "@/components/leagues/TeamRosterCard";
+import type { LeaguePositionRankings } from "@/lib/valuation/positionTiers/leaguePositionRankings";
 
 const getRosterProjectedValuesMock = vi.hoisted(() => vi.fn());
 const getCurrentNflWeekMock = vi.hoisted(() => vi.fn());
@@ -17,6 +18,12 @@ vi.mock("@/lib/providers/league/sleeper/sleeperUserLookup", () => ({
 vi.mock("@/lib/projections/CachedPlayerProjectionsLookup", () => ({
   createSleeperPlayerProjectionsLookup: vi.fn(),
 }));
+const readLeaguePositionRankingsForPageMock = vi.hoisted(() =>
+  vi.fn<() => Promise<LeaguePositionRankings | null>>(async () => null),
+);
+vi.mock("@/lib/leagueSync/positionRankings/readLeaguePositionRankingsForPage", () => ({
+  readLeaguePositionRankingsForPage: readLeaguePositionRankingsForPageMock,
+}));
 
 const { attachProjectedValuesToRoster } = await import("@/lib/leagueSync/attachProjectedValuesToRoster");
 
@@ -29,6 +36,10 @@ function fakePlayer(overrides: Partial<TeamRosterPlayer> = {}): TeamRosterPlayer
     byeWeek: null,
     injuryStatus: null,
     projectedValue: null,
+    projectedPointsPerWeek: null,
+    positionRank: null,
+    positionTier: null,
+    positionRankGroup: null,
     rosterSlot: "WR",
     ...overrides,
   };
@@ -43,10 +54,12 @@ function fakePrisma(scoringSettings: Record<string, number> | null = {}): Pick<P
 }
 
 describe("attachProjectedValuesToRoster", () => {
-  it("attaches the resolved projected value to each matching player", async () => {
+  it("attaches the resolved projected value and points per week to each matching player", async () => {
     getCurrentNflWeekMock.mockResolvedValue(6);
     getCurrentNflSeasonMock.mockResolvedValue("2026");
-    getRosterProjectedValuesMock.mockResolvedValue(new Map([["1", 123.4]]));
+    getRosterProjectedValuesMock.mockResolvedValue(
+      new Map([["1", { projectedValue: 123.4, projectedPointsPerWeek: 10.28 }]]),
+    );
 
     const result = await attachProjectedValuesToRoster({
       leagueId: "league-1",
@@ -55,6 +68,7 @@ describe("attachProjectedValuesToRoster", () => {
     });
 
     expect(result.players[0].projectedValue).toBe(123.4);
+    expect(result.players[0].projectedPointsPerWeek).toBe(10.28);
     expect(result.projectionsUnavailable).toBe(false);
   });
 
@@ -70,6 +84,7 @@ describe("attachProjectedValuesToRoster", () => {
     });
 
     expect(result.players[0].projectedValue).toBeNull();
+    expect(result.players[0].projectedPointsPerWeek).toBeNull();
     // A player genuinely having no projection is not a fetch failure — no error for the user.
     expect(result.projectionsUnavailable).toBe(false);
   });
@@ -115,5 +130,64 @@ describe("attachProjectedValuesToRoster", () => {
     });
 
     expect(getRosterProjectedValuesMock).toHaveBeenCalledWith(expect.objectContaining({ scoringSettings: {} }));
+  });
+
+  describe("position rank and tier", () => {
+    it("places each valued player within the league's rankings for their position", async () => {
+      getCurrentNflWeekMock.mockResolvedValue(16);
+      getCurrentNflSeasonMock.mockResolvedValue("2026");
+      getRosterProjectedValuesMock.mockResolvedValue(
+        new Map([
+          ["qb-elite", { projectedValue: 75, projectedPointsPerWeek: 25 }],
+          ["qb-backup", { projectedValue: 30, projectedPointsPerWeek: 10 }],
+        ]),
+      );
+      readLeaguePositionRankingsForPageMock.mockResolvedValue({
+        starterCountByPosition: { QB: 12 },
+        rankingGroupByPosition: { QB: "QB" },
+        rankedPlayersByPosition: {
+          QB: Array.from({ length: 24 }, (_, rankIndex) => ({
+            playerId: rankIndex === 0 ? "qb-elite" : `other-qb-${rankIndex}`,
+            projectedPointsPerWeek: 25 - rankIndex * 0.5,
+          })),
+        },
+      });
+
+      const result = await attachProjectedValuesToRoster({
+        leagueId: "league-1",
+        prisma: fakePrisma(),
+        players: [
+          fakePlayer({ canonicalPlayerId: "qb-elite", position: "QB" }),
+          fakePlayer({ canonicalPlayerId: "qb-backup", position: "QB" }),
+        ],
+      });
+
+      expect(readLeaguePositionRankingsForPageMock).toHaveBeenCalledWith({
+        leagueId: "league-1",
+        season: "2026",
+        currentWeek: 16,
+      });
+      expect(result.players[0]).toMatchObject({ positionRank: 1, positionTier: "elite", positionRankGroup: "QB" });
+      // 10 points per week is below all 24 kept QBs (lowest is 13.5): bottom tier, no exact rank.
+      expect(result.players[1]).toMatchObject({ positionRank: null, positionTier: "low" });
+    });
+
+    it("still shows every value, just without rank or tier, before the league has been ranked", async () => {
+      getCurrentNflWeekMock.mockResolvedValue(16);
+      getCurrentNflSeasonMock.mockResolvedValue("2026");
+      getRosterProjectedValuesMock.mockResolvedValue(
+        new Map([["1", { projectedValue: 75, projectedPointsPerWeek: 25 }]]),
+      );
+      readLeaguePositionRankingsForPageMock.mockResolvedValue(null);
+
+      const result = await attachProjectedValuesToRoster({
+        leagueId: "league-1",
+        prisma: fakePrisma(),
+        players: [fakePlayer({ canonicalPlayerId: "1", position: "QB" })],
+      });
+
+      expect(result.players[0]).toMatchObject({ projectedValue: 75, positionRank: null, positionTier: null });
+      expect(result.projectionsUnavailable).toBe(false);
+    });
   });
 });

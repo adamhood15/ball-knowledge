@@ -5,7 +5,7 @@ import type {
   WeeklyPlayerProjection,
 } from "@/lib/projections/ProjectionsProvider";
 import { deriveHeuristicVariance } from "@/lib/projections/heuristicVariance";
-import { isFantasyRelevantPosition } from "@/lib/leagueSettings/fantasyPositions";
+import { toFantasyPosition } from "@/lib/leagueSettings/fantasyPositions";
 
 const SLEEPER_PROJECTIONS_BASE_URL = "https://api.sleeper.app/projections/nfl";
 
@@ -23,17 +23,9 @@ function injuryStatusToRiskLevel(status: string | null | undefined): InjuryRiskL
   return "HEALTHY";
 }
 
-interface SleeperProjectionStats {
-  pass_yd?: number;
-  pass_td?: number;
-  pass_int?: number;
-  rush_yd?: number;
-  rush_td?: number;
-  fum_lost?: number;
-  rec?: number;
-  rec_yd?: number;
-  rec_td?: number;
-}
+// Sleeper's raw per-player stats for the week: every stat it projects for that player's
+// position, plus a few non-stat fields (see isScoreableStatKey).
+type SleeperProjectionStats = Record<string, number | null | undefined>;
 
 interface SleeperProjectionPlayer {
   first_name?: string;
@@ -49,20 +41,31 @@ interface SleeperProjectionEntry {
   stats: SleeperProjectionStats;
 }
 
-// Sleeper's own stat keys already match this app's canonical ProjectedStatLine keys (see the
-// comment on ProjectedStatLine) — this is a pass-through, not a translation.
+// Sleeper's own pre-computed point totals and draft rankings ride along in the same `stats`
+// object but aren't stats a league scores — drop them so nothing could ever score them by accident.
+const NON_STAT_KEYS = new Set(["pts_ppr", "pts_half_ppr", "pts_std", "pts_idp", "gp"]);
+
+function isScoreableStatKey(statKey: string): boolean {
+  return !NON_STAT_KEYS.has(statKey) && !statKey.startsWith("adp_") && !statKey.startsWith("pos_adp_");
+}
+
+// Sleeper's stat keys already match the app's canonical keys (the same ones league scoring
+// settings use), so this is a pass-through of every scoreable stat rather than a translation —
+// which is what lets kickers, defenses, 2-point conversions and bonuses score at all.
 function toStatLine(stats: SleeperProjectionStats): ProjectedStatLine {
-  return {
-    pass_yd: stats.pass_yd ?? 0,
-    pass_td: stats.pass_td ?? 0,
-    pass_int: stats.pass_int ?? 0,
-    rush_yd: stats.rush_yd ?? 0,
-    rush_td: stats.rush_td ?? 0,
-    fum_lost: stats.fum_lost ?? 0,
-    rec: stats.rec ?? 0,
-    rec_yd: stats.rec_yd ?? 0,
-    rec_td: stats.rec_td ?? 0,
-  };
+  const statLine: ProjectedStatLine = {};
+  for (const [statKey, projectedAmount] of Object.entries(stats)) {
+    if (typeof projectedAmount !== "number" || !isScoreableStatKey(statKey)) continue;
+    statLine[statKey] = projectedAmount;
+  }
+
+  // Sleeper projects field-goal attempts and makes, but not total misses (`fgmiss`), which many
+  // leagues penalize. Its per-distance miss buckets skip short ranges, so derive it instead.
+  if (statLine.fgmiss === undefined && statLine.fga !== undefined && statLine.fgm !== undefined) {
+    statLine.fgmiss = Math.max(0, statLine.fga - statLine.fgm);
+  }
+
+  return statLine;
 }
 
 function playerDisplayName(player: SleeperProjectionPlayer): string {
@@ -82,13 +85,16 @@ export class SleeperProjectionsProvider implements ProjectionsProvider {
 
     const entries = (await response.json()) as SleeperProjectionEntry[];
 
-    return entries
-      .filter((entry) => entry.player && isFantasyRelevantPosition(entry.player.position))
-      .map((entry) => {
-        const player = entry.player!;
-        const position = player.position!;
-        const injuryRisk = injuryStatusToRiskLevel(player.injury_status);
-        return {
+    return entries.flatMap((entry) => {
+      const player = entry.player;
+      // Detailed defensive positions (DE, CB...) become the DL/LB/DB group league slots use;
+      // offensive linemen and special teamers, which no league starts, are dropped.
+      const position = toFantasyPosition(player?.position ?? null);
+      if (!player || !position) return [];
+
+      const injuryRisk = injuryStatusToRiskLevel(player.injury_status);
+      return [
+        {
           externalPlayerId: entry.player_id,
           name: playerDisplayName(player),
           position,
@@ -98,7 +104,8 @@ export class SleeperProjectionsProvider implements ProjectionsProvider {
           statLine: toStatLine(entry.stats),
           injuryRisk,
           variance: deriveHeuristicVariance({ position, injuryRisk }),
-        };
-      });
+        },
+      ];
+    });
   }
 }

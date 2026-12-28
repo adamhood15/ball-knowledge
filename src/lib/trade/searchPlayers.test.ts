@@ -129,7 +129,7 @@ describe("searchPlayers", () => {
     await searchPlayers({ prisma, query: "chase", userId: OWNER_USER_ID });
 
     const call = prisma.findManyCalls[0] as { where: { position: { in: string[] }; active: boolean } };
-    expect(call.where.position).toEqual({ in: ["QB", "RB", "WR", "TE", "K", "DEF"] });
+    expect(call.where.position).toEqual({ in: ["QB", "RB", "WR", "TE", "K", "DEF", "DL", "LB", "DB"] });
     expect(call.where.active).toBe(true);
   });
 });

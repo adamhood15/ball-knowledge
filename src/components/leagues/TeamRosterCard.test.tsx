@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { TeamRosterCard, type TeamRosterPlayer } from "@/components/leagues/TeamRosterCard";
-import { getDummyValueScore } from "@/lib/design/dummyPlayerStats";
 import { getPositionColorClasses } from "@/lib/design/positionColors";
 
 const player = (overrides: Partial<TeamRosterPlayer> & Pick<TeamRosterPlayer, "canonicalPlayerId">): TeamRosterPlayer => ({
@@ -10,6 +9,10 @@ const player = (overrides: Partial<TeamRosterPlayer> & Pick<TeamRosterPlayer, "c
   nflTeam: "KC",
   byeWeek: 10,
   projectedValue: null,
+  projectedPointsPerWeek: null,
+  positionRank: null,
+  positionTier: null,
+  positionRankGroup: null,
   rosterSlot: "QB",
   injuryStatus: null,
   ...overrides,
@@ -32,61 +35,111 @@ describe("TeamRosterCard", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("shows the roster slot and player name for starters, in slot order, no team-name heading", () => {
+  it("groups players under a heading per position, in QB, RB, WR, TE, K, DEF order", () => {
     render(
       <TeamRosterCard
         players={[
-          player({ canonicalPlayerId: "100", name: "Starter QB", position: "QB", nflTeam: "KC", rosterSlot: "QB" }),
-          player({ canonicalPlayerId: "101", name: "Starter Flex", position: "WR", nflTeam: "MIA", rosterSlot: "FLEX" }),
-          player({ canonicalPlayerId: "102", name: "Bench Guy", position: "RB", nflTeam: "SF", rosterSlot: null }),
+          player({ canonicalPlayerId: "1", name: "A Defense", position: "DEF" }),
+          player({ canonicalPlayerId: "2", name: "A Receiver", position: "WR" }),
+          player({ canonicalPlayerId: "3", name: "A Kicker", position: "K" }),
+          player({ canonicalPlayerId: "4", name: "A Quarterback", position: "QB" }),
+          player({ canonicalPlayerId: "5", name: "A Tight End", position: "TE" }),
+          player({ canonicalPlayerId: "6", name: "A Running Back", position: "RB" }),
+          player({ canonicalPlayerId: "7", name: "Another Receiver", position: "WR" }),
         ]}
       />,
     );
 
-    // The team name is shown by the page, not this card — no heading role should exist here.
-    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+    const positionHeadings = screen.getAllByRole("heading").map((heading) => heading.textContent);
+    expect(positionHeadings).toEqual(["QB1", "RB1", "WR2", "TE1", "K1", "DEF1"]);
 
-    const rows = screen.getAllByTestId("roster-player-row");
-    expect(rows[0]).toHaveTextContent("QB");
-    expect(rows[0]).toHaveTextContent("Starter QB");
-    expect(rows[1]).toHaveTextContent("FLEX");
-    expect(rows[1]).toHaveTextContent("Starter Flex");
-    expect(screen.getByTestId("bench-separator")).toBeInTheDocument();
-    expect(rows[2]).toHaveTextContent("RB");
-    expect(rows[2]).toHaveTextContent("Bench Guy");
+    const receiverGroup = screen.getByRole("region", { name: /WR/ });
+    expect(within(receiverGroup).getAllByTestId("roster-player-name").map((name) => name.textContent)).toEqual(
+      expect.arrayContaining(["A Receiver", "Another Receiver"]),
+    );
+    expect(within(receiverGroup).queryByText("A Kicker")).not.toBeInTheDocument();
   });
 
-  it("tints each starter row with its slot's position color, matching the custom league roster rows", () => {
+  it("sorts players within a position by projected value, highest first, with unvalued players last", () => {
     render(
       <TeamRosterCard
         players={[
-          player({ canonicalPlayerId: "100", position: "QB", rosterSlot: "QB" }),
-          player({ canonicalPlayerId: "101", position: "WR", rosterSlot: "FLEX" }),
+          player({ canonicalPlayerId: "1", name: "Middle RB", position: "RB", projectedValue: 50, projectedPointsPerWeek: 10 }),
+          player({ canonicalPlayerId: "2", name: "Unvalued RB", position: "RB", projectedValue: null }),
+          player({ canonicalPlayerId: "3", name: "Best RB", position: "RB", projectedValue: 90, projectedPointsPerWeek: 18 }),
+          player({ canonicalPlayerId: "4", name: "Zero RB", position: "RB", projectedValue: 0, projectedPointsPerWeek: 0 }),
         ]}
       />,
     );
 
-    const [qbRow, flexRow] = screen.getAllByTestId("roster-player-row");
-    const qbColors = getPositionColorClasses("QB");
-    const flexColors = getPositionColorClasses("FLEX");
-
-    expect(qbRow).toHaveClass(qbColors.background, qbColors.border);
-    expect(within(qbRow!).getByText("QB")).toHaveClass(qbColors.text);
-    expect(flexRow).toHaveClass(flexColors.background, flexColors.border);
-    expect(within(flexRow!).getByText("FLEX")).toHaveClass(flexColors.text);
+    expect(screen.getAllByTestId("roster-player-name").map((name) => name.textContent)).toEqual([
+      "Best RB",
+      "Middle RB",
+      "Zero RB",
+      "Unvalued RB",
+    ]);
   });
 
-  it("tints bench rows by the player's real position, not a generic color", () => {
+  it("doesn't mark starters or bench players, since the roster is grouped by position instead", () => {
     render(
       <TeamRosterCard
-        players={[player({ canonicalPlayerId: "102", name: "Bench RB", position: "RB", nflTeam: "SF", rosterSlot: null })]}
+        players={[
+          player({ canonicalPlayerId: "1", name: "Flex Starter", position: "WR", rosterSlot: "FLEX" }),
+          player({ canonicalPlayerId: "2", name: "Bench Guy", position: "WR", rosterSlot: null }),
+        ]}
       />,
     );
+
+    expect(screen.queryByText("FLEX")).not.toBeInTheDocument();
+    expect(screen.queryByText("Bench")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("bench-separator")).not.toBeInTheDocument();
+  });
+
+  it("groups individual defensive players under DL, LB and DB after the team defense", () => {
+    render(
+      <TeamRosterCard
+        players={[
+          player({ canonicalPlayerId: "1", name: "A Linebacker", position: "LB" }),
+          player({ canonicalPlayerId: "2", name: "A Safety", position: "DB" }),
+          player({ canonicalPlayerId: "3", name: "A Defense", position: "DEF" }),
+          player({ canonicalPlayerId: "4", name: "A Lineman", position: "DL" }),
+          player({ canonicalPlayerId: "5", name: "A Quarterback", position: "QB" }),
+        ]}
+      />,
+    );
+
+    const positionHeadings = screen.getAllByRole("heading").map((heading) => heading.textContent);
+    expect(positionHeadings).toEqual(["QB1", "DEF1", "DL1", "LB1", "DB1"]);
+  });
+
+  it("puts players with an unknown position in a trailing Other group instead of dropping them", () => {
+    render(
+      <TeamRosterCard
+        players={[
+          player({ canonicalPlayerId: "999", name: null, position: null }),
+          player({ canonicalPlayerId: "1", name: "A Quarterback", position: "QB" }),
+        ]}
+      />,
+    );
+
+    const positionHeadings = screen.getAllByRole("heading").map((heading) => heading.textContent);
+    expect(positionHeadings).toEqual(["QB1", "Other1"]);
+  });
+
+  it("lays each position's players out in one column on phones and two columns from tablet width up", () => {
+    render(<TeamRosterCard players={[player({ canonicalPlayerId: "1", position: "QB" })]} />);
+
+    const quarterbackPlayerList = within(screen.getByRole("region", { name: /QB/ })).getByRole("list");
+    expect(quarterbackPlayerList).toHaveClass("grid-cols-1", "sm:grid-cols-2");
+  });
+
+  it("tints each player row and its position heading with the player's position color", () => {
+    render(<TeamRosterCard players={[player({ canonicalPlayerId: "102", name: "Bench RB", position: "RB", rosterSlot: null })]} />);
 
     const row = screen.getByTestId("roster-player-row");
     const colors = getPositionColorClasses("RB");
     expect(row).toHaveClass(colors.background, colors.border);
-    expect(within(row).getByText("RB")).toHaveClass(colors.text);
+    expect(screen.getByRole("heading", { name: /RB/ }).querySelector(`.${colors.text}`)).not.toBeNull();
   });
 
   it("shows each player's NFL team abbreviation and their real bye week", () => {
@@ -104,27 +157,139 @@ describe("TeamRosterCard", () => {
     expect(row).not.toHaveTextContent("Bye");
   });
 
-  it("shows a headshot and a color-coded dummy value score per player", () => {
+  it("shows a player headshot", () => {
     render(<TeamRosterCard players={[player({ canonicalPlayerId: "100" })]} />);
 
     expect(screen.getByTestId("player-headshot-image")).toHaveAttribute(
       "src",
       "https://sleepercdn.com/content/nfl/players/thumb/100.jpg",
     );
-    expect(screen.getByTestId("player-value-score")).toHaveTextContent(String(getDummyValueScore("100")));
   });
 
-  it("shows the real projected value to the left of the placeholder value score when available", () => {
-    render(<TeamRosterCard players={[player({ canonicalPlayerId: "100", projectedValue: 142.34 })]} />);
+  it("shows the real projected value and the player's position rank inside the value badge", () => {
+    render(
+      <TeamRosterCard
+        players={[
+          player({
+            canonicalPlayerId: "100",
+            position: "RB",
+            projectedValue: 142.34,
+            projectedPointsPerWeek: 20.3,
+            positionRank: 3,
+            positionTier: "elite",
+          }),
+        ]}
+      />,
+    );
 
-    const row = screen.getByTestId("roster-player-row");
-    const projectedValueEl = screen.getByTestId("player-projected-value");
-    const valueScoreEl = screen.getByTestId("player-value-score");
+    const valueBadge = screen.getByTestId("player-value-score");
+    expect(valueBadge).toHaveTextContent("142.3");
+    // The rank is spelled out so the tier never relies on color alone.
+    expect(valueBadge).toHaveTextContent("RB #3");
+    // One value per row: no separate plain-text value next to the badge any more.
+    expect(screen.queryByTestId("player-projected-value")).not.toBeInTheDocument();
+  });
 
-    expect(projectedValueEl).toHaveTextContent("142.3");
-    // "to the left of" == earlier in DOM order within the row, given the row's left-to-right flex layout.
-    const rowChildrenPosition = Array.from(row.querySelectorAll("*"));
-    expect(rowChildrenPosition.indexOf(projectedValueEl)).toBeLessThan(rowChildrenPosition.indexOf(valueScoreEl));
+  it("labels a defender ranked in the combined IDP list as IDP, not by their own position", () => {
+    render(
+      <TeamRosterCard
+        players={[
+          player({
+            canonicalPlayerId: "8339",
+            position: "DB",
+            projectedValue: 36,
+            projectedPointsPerWeek: 12,
+            positionRank: 10,
+            positionTier: "replacement",
+            positionRankGroup: "IDP",
+          }),
+        ]}
+      />,
+    );
+
+    const valueBadge = screen.getByTestId("player-value-score");
+    expect(valueBadge).toHaveTextContent("IDP #10");
+    expect(valueBadge).not.toHaveTextContent("DB");
+    expect(valueBadge).toHaveAccessibleName(
+      "Projected value 36.0, IDP rank 10, about waiver level at position, 12.0 points per week",
+    );
+  });
+
+  it("colors each badge by the player's tier at their position, from blue (top 5) down to red", () => {
+    const tiersBestToWorst = ["elite", "high", "starter", "replacement", "depth", "low"] as const;
+    render(
+      <TeamRosterCard
+        players={tiersBestToWorst.map((positionTier, tierIndex) =>
+          player({
+            canonicalPlayerId: `tier-${tierIndex}`,
+            projectedValue: 50 - tierIndex,
+            projectedPointsPerWeek: 15 - tierIndex,
+            positionRank: tierIndex * 10 + 1,
+            positionTier,
+          }),
+        )}
+      />,
+    );
+
+    const badgeColorClasses = screen
+      .getAllByTestId("player-value-score")
+      .map((valueBadge) => valueBadge.className.match(/bg-(blue|green|lime|yellow|orange|red)-\d+/)?.[1]);
+    expect(badgeColorClasses).toEqual(["blue", "green", "lime", "yellow", "orange", "red"]);
+  });
+
+  it("describes the tier in words for screen readers, not just by color", () => {
+    render(
+      <TeamRosterCard
+        players={[
+          player({
+            canonicalPlayerId: "100",
+            position: "QB",
+            projectedValue: 85.1,
+            projectedPointsPerWeek: 28.4,
+            positionRank: 2,
+            positionTier: "elite",
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByTestId("player-value-score")).toHaveAccessibleName(
+      "Projected value 85.1, QB rank 2, top 5 at position, 28.4 points per week",
+    );
+  });
+
+  it("labels a bottom-tier player below every ranked player by position only, without a made-up rank", () => {
+    render(
+      <TeamRosterCard
+        players={[
+          player({
+            canonicalPlayerId: "100",
+            position: "WR",
+            projectedValue: 9,
+            projectedPointsPerWeek: 3,
+            positionRank: null,
+            positionTier: "low",
+          }),
+        ]}
+      />,
+    );
+
+    const valueBadge = screen.getByTestId("player-value-score");
+    expect(valueBadge).toHaveTextContent("WR");
+    expect(valueBadge).not.toHaveTextContent("#");
+    expect(valueBadge.className).toContain("bg-red");
+  });
+
+  it("shows the value in a neutral, uncolored badge while the league's rankings are still being built", () => {
+    render(
+      <TeamRosterCard
+        players={[player({ canonicalPlayerId: "100", projectedValue: 60, projectedPointsPerWeek: 20 })]}
+      />,
+    );
+
+    const valueBadge = screen.getByTestId("player-value-score");
+    expect(valueBadge).toHaveTextContent("60.0");
+    expect(valueBadge.className).not.toMatch(/bg-(blue|green|lime|yellow|orange|red)-/);
   });
 
   it("shows the player's injury designation as a short badge when they have one", () => {
@@ -169,10 +334,10 @@ describe("TeamRosterCard", () => {
     expect(screen.queryByTestId("player-injury-status")).not.toBeInTheDocument();
   });
 
-  it("shows nothing for the projected value when it isn't available yet, rather than a blank badge", () => {
+  it("shows no value badge when the projected value isn't available, rather than a blank or fake one", () => {
     render(<TeamRosterCard players={[player({ canonicalPlayerId: "100", projectedValue: null })]} />);
 
-    expect(screen.queryByTestId("player-projected-value")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("player-value-score")).not.toBeInTheDocument();
   });
 
   it("uses the team logo, not a player headshot, for a DEF roster entry", () => {
@@ -186,12 +351,6 @@ describe("TeamRosterCard", () => {
       "src",
       "https://sleepercdn.com/images/team_logos/nfl/kc.png",
     );
-  });
-
-  it("omits the bench separator row when there are no bench players", () => {
-    render(<TeamRosterCard players={[player({ canonicalPlayerId: "100" })]} />);
-
-    expect(screen.queryByTestId("bench-separator")).not.toBeInTheDocument();
   });
 
   it("falls back to the canonical player ID when a player hasn't been crosswalked yet", () => {

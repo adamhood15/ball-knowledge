@@ -21,6 +21,13 @@ describe("getPositionColorClasses", () => {
     }
   });
 
+  it("gives the individual defensive positions and IDP_FLEX their own colors, distinct from every other slot", () => {
+    const slots = ["QB", "RB", "WR", "TE", "K", "DEF", "FLEX", "SUPERFLEX", "BENCH", "DL", "LB", "DB", "IDP_FLEX"];
+    const uniqueTextColors = new Set(slots.map((slot) => getPositionColorClasses(slot).text));
+
+    expect(uniqueTextColors.size).toBe(slots.length);
+  });
+
   it("falls back to a neutral color for an unknown or null position", () => {
     const unknown = getPositionColorClasses("LS");
     const nullPosition = getPositionColorClasses(null);
