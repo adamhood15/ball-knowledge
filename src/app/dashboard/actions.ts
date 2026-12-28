@@ -5,6 +5,7 @@ import { after } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { SleeperProvider } from "@/lib/providers/league/sleeper/SleeperProvider";
+import { checkLeagueLineups } from "@/lib/leagueSync/checkLeagueLineups";
 import { syncSleeperLeague } from "@/lib/leagueSync/syncSleeperLeague";
 import { refreshSleeperPlayerCrosswalkIfStale } from "@/lib/providers/league/sleeper/refreshPlayerCrosswalk";
 import { createUpstashPlayerCrosswalkClock } from "@/lib/providers/league/sleeper/playerCrosswalkClock";
@@ -87,14 +88,16 @@ export async function syncSelectedSleeperLeaguesAction(
     return;
   }
 
+  const syncedLeagueIds: string[] = [];
   for (const externalLeagueId of externalLeagueIds) {
-    await syncSleeperLeague({
+    const { leagueId } = await syncSleeperLeague({
       leagueProvider: new SleeperProvider(),
       prisma,
       externalLeagueId,
       syncingUserId: session.user.id,
       autoClaimExternalUserId: sleeperUserId,
     });
+    syncedLeagueIds.push(leagueId);
   }
 
   // The full Sleeper player list refresh (thousands of upserts) must not block the redirect —
@@ -102,14 +105,22 @@ export async function syncSelectedSleeperLeaguesAction(
   // Swallow (don't rethrow) a failure here: this is best-effort cache maintenance riding along
   // with the sync, not the sync itself (e.g. an unreachable Redis instance must never make the
   // league sync the user just watched succeed look broken).
-  after(() =>
-    refreshSleeperPlayerCrosswalkIfStale({
-      clock: createUpstashPlayerCrosswalkClock(),
-      prisma,
-    }).catch((error) => {
+  after(async () => {
+    try {
+      await refreshSleeperPlayerCrosswalkIfStale({ clock: createUpstashPlayerCrosswalkClock(), prisma });
+    } catch (error) {
       console.error("Background player crosswalk refresh failed (league sync itself is unaffected):", error);
-    }),
-  );
+    }
+
+    // After the refresh, so the check sees each player's current positions.
+    for (const leagueId of syncedLeagueIds) {
+      try {
+        await checkLeagueLineups({ prisma, leagueId });
+      } catch (error) {
+        console.error(`Background lineup check failed for league ${leagueId} (league sync itself is unaffected):`, error);
+      }
+    }
+  });
 
   redirect("/dashboard");
 }

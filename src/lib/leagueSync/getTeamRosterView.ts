@@ -1,11 +1,7 @@
 import type { PrismaClient } from "@/generated/prisma/client";
+import type { RosterSnapshotPlayer } from "@/lib/leagueSync/getLatestLeagueRosters";
 import { ensurePlayersResolvable } from "@/lib/providers/league/sleeper/refreshPlayerCrosswalk";
 import type { TeamRosterPlayer } from "@/components/leagues/TeamRosterCard";
-
-interface RosterSnapshotPlayer {
-  canonicalPlayerId: string;
-  rosterSlot: string | null;
-}
 
 export interface TeamRosterView {
   teamName: string;
