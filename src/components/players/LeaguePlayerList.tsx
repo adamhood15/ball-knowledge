@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PlayerCard } from "@/components/leagues/PlayerCard";
 import { PROJECTIONS_UNAVAILABLE_MESSAGE } from "@/components/leagues/TeamRosterCard";
+import { PlayerListTabNav } from "@/components/players/PlayerListTabNav";
 import type { LeaguePlayerList as LeaguePlayerListData } from "@/lib/leaguePlayers/getLeaguePlayerList";
 import { ALL_PLAYERS_TAB } from "@/lib/leaguePlayers/playerListTabs";
 import { formatTimeAgo } from "@/lib/time/formatTimeAgo";
@@ -52,28 +53,10 @@ export function LeaguePlayerList({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Links replace the history entry, so Back leaves the page instead of stepping through tabs. */}
-      <nav aria-label="Positions" className="flex flex-wrap gap-2">
-        {tabs.map((tab) => {
-          const isSelected = tab.name === selectedTab.name;
-          return (
-            <Link
-              key={tab.name}
-              href={playerListHref(leagueId, tab.name)}
-              replace
-              prefetch={false}
-              aria-current={isSelected ? "page" : undefined}
-              className={`whitespace-nowrap rounded-none border-2 px-3 py-1.5 text-sm font-medium ${
-                isSelected
-                  ? "border-card-border text-body-text shadow-[2px_2px_0_0_var(--color-card-border)]"
-                  : "border-muted-text/30 text-muted-text shadow-[2px_2px_0_0_var(--color-neutral-shadow)] hover:border-card-border hover:text-body-text"
-              }`}
-            >
-              {tab.label}
-            </Link>
-          );
-        })}
-      </nav>
+      <PlayerListTabNav
+        tabs={tabs.map((tab) => ({ ...tab, href: playerListHref(leagueId, tab.name) }))}
+        selectedTabName={selectedTab.name}
+      />
 
       {status === "rankings-not-ready" ? (
         <p role="status" className={MESSAGE_BOX_CLASSES}>

@@ -23,8 +23,9 @@ export default async function LeaguePlayersPage({
   });
 
   return (
-    <div className="flex flex-1 flex-col gap-6 px-4 py-10">
-      <h1 className="mx-auto font-display text-xl text-body-text">Players</h1>
+    <div className="flex flex-1 flex-col px-4 py-6">
+      {/* Read out by screen readers only; the header link already shows where you are. */}
+      <h1 className="sr-only">Players</h1>
       <div className="mx-auto w-full max-w-3xl">
         <LeaguePlayerList leagueId={leagueId} playerList={playerList} now={new Date()} />
       </div>
