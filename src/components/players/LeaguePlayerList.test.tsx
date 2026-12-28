@@ -68,7 +68,8 @@ describe("LeaguePlayerList", () => {
     const [rosteredCard, availableCard] = screen.getAllByTestId("roster-player-row");
     expect(rosteredCard).toHaveTextContent("Player 1");
     expect(rosteredCard).toHaveTextContent("SF · Bye 9 · Alice's Aces");
-    expect(within(rosteredCard!).getByTestId("player-value-score")).toHaveTextContent("40.5Flex #4");
+    expect(within(rosteredCard!).getByTestId("player-value-score")).toHaveTextContent("40.5");
+    expect(within(rosteredCard!).getByTestId("player-rank")).toHaveTextContent(/^Flex ?#4$/);
     expect(availableCard).toHaveTextContent("SF · Bye 9 · Available");
   });
 

@@ -167,7 +167,7 @@ describe("TeamRosterCard", () => {
     );
   });
 
-  it("shows the real projected value and the player's position rank inside the value badge", () => {
+  it("shows the player's position rank at the far left, before his photo, and his value at the end", () => {
     render(
       <TeamRosterCard
         players={[
@@ -184,9 +184,14 @@ describe("TeamRosterCard", () => {
     );
 
     const valueBadge = screen.getByTestId("player-value-score");
-    expect(valueBadge).toHaveTextContent("142.3");
+    const rank = screen.getByTestId("player-rank");
+    expect(valueBadge).toHaveTextContent(/^142\.3$/);
     // The rank is spelled out so the tier never relies on color alone.
-    expect(valueBadge).toHaveTextContent("RB #3");
+    expect(rank).toHaveTextContent(/^RB ?#3$/);
+    const card = screen.getByTestId("roster-player-row");
+    expect(card.firstElementChild).toBe(rank);
+    expect(rank.nextElementSibling?.querySelector("img") ?? rank.nextElementSibling).toHaveAttribute("src");
+    expect(card.lastElementChild).toBe(valueBadge);
     // One value per row: no separate plain-text value next to the badge any more.
     expect(screen.queryByTestId("player-projected-value")).not.toBeInTheDocument();
   });
@@ -209,8 +214,7 @@ describe("TeamRosterCard", () => {
     );
 
     const valueBadge = screen.getByTestId("player-value-score");
-    expect(valueBadge).toHaveTextContent("IDP flex #10");
-    expect(valueBadge).not.toHaveTextContent("DB");
+    expect(screen.getByTestId("player-rank")).toHaveTextContent(/^IDP flex ?#10$/);
     expect(valueBadge).toHaveAccessibleName(
       "Projected value 36.0, IDP flex rank 10, about waiver level at position, 12.0 points per week",
     );
@@ -276,9 +280,42 @@ describe("TeamRosterCard", () => {
     );
 
     const valueBadge = screen.getByTestId("player-value-score");
-    expect(valueBadge).toHaveTextContent("9.0Unranked");
+    expect(valueBadge).toHaveTextContent(/^9\.0$/);
+    expect(screen.getByTestId("player-rank")).toHaveTextContent(/^Unranked$/);
     expect(valueBadge).toHaveAccessibleName("Projected value 9.0, unranked, bottom tier at position, 3.0 points per week");
     expect(valueBadge.className).toContain("bg-red");
+  });
+
+  it("keeps ranks and value badges in fixed-width columns, whatever the label", () => {
+    const valued = { projectedValue: 60, projectedPointsPerWeek: 20 };
+    render(
+      <TeamRosterCard
+        players={[
+          player({ ...valued, canonicalPlayerId: "1", position: "QB", positionRank: 2, positionTier: "elite" }),
+          player({
+            ...valued,
+            canonicalPlayerId: "2",
+            position: "LB",
+            positionRank: 10,
+            positionTier: "elite",
+            positionRankGroup: "IDP_FLEX",
+          }),
+          player({ ...valued, canonicalPlayerId: "3", position: "WR", positionRank: null, positionTier: "low" }),
+          player({ ...valued, canonicalPlayerId: "4", position: "WR" }),
+        ]}
+      />,
+    );
+
+    const valueBadges = screen.getAllByTestId("player-value-score");
+    expect(valueBadges).toHaveLength(4);
+    for (const valueBadge of valueBadges) {
+      expect(valueBadge).toHaveClass("w-12", "h-8");
+    }
+    // The player with no ranking yet keeps an empty column, so his photo lines up with the others.
+    const ranks = screen.getAllByTestId("player-rank");
+    expect(ranks).toHaveLength(4);
+    expect(ranks.filter((rank) => rank.textContent === "")).toHaveLength(1);
+    for (const rank of ranks) expect(rank).toHaveClass("w-10");
   });
 
   it("shows the value in a neutral, uncolored badge while the league's rankings are still being built", () => {
