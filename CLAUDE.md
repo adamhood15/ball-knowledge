@@ -1,14 +1,33 @@
-# AGENTS.md — operating instructions for this repository
+# CLAUDE.md — operating instructions for this repository
 
-This file tells a coding agent (Claude Code or similar) how to work in this repository. It does not repeat the product spec — `roadmap.md` in the repo root is the single source of truth for *what* to build, phase by phase. This file governs *how* to build it: workflow discipline, coding standards, and conventions that must hold across every phase.
+This file tells a coding agent (Claude Code or similar), or a pull request reviewer, how to work in this repository. It does not repeat the product spec — `roadmap.md` in the repo root is the single source of truth for *what* to build, phase by phase. This file governs *how* to build it: workflow discipline, coding standards, and conventions that must hold across every phase.
 
 Read `roadmap.md` in full before writing any code. If anything in this file and `roadmap.md` conflict, `roadmap.md` wins on product scope; this file wins on process and code style.
 
 ---
 
+## Architecture priorities
+
+People make real decisions about their teams from what this app tells them. These five qualities drive every design choice and every review, most important first. When two conflict, the higher one wins. They were chosen on 2026-12-28; keep the list short, because each addition weakens the rest.
+
+1. **Data reliability.** What the user sees must be correct, current and honest about its limits.
+   - Never show stale, partial or failed data as if it were current. Show when it was last updated, or say what's wrong.
+   - Missing is not zero. A player with no projection has no value; he isn't worth 0.
+   - Check the shape of outside data where it enters (provider adapters, cache reads). Treat a mismatch as missing and log it; never store it or pass it on.
+   - Numbers shown together must come from the same rules, and from data of a similar age.
+   - Present estimates as estimates. Don't show precision the data can't support (a 1–10 acceptance score, not "72% likely").
+2. **Extensibility.** Sleeper is the first platform, not the only one. No code outside a platform's adapter may depend on that platform's IDs, slot names, stat names, URLs or quirks. The same goes for projections and calendar sources: any of them must be replaceable without touching the valuation engine or the UI.
+3. **Maintainability.** Small modules with one job, clear names, each rule defined in one place, and tests that explain the behavior. The owner should be able to read a change and follow it.
+4. **Performance on mobile.** Pages stay fast on a phone: small cached reads on page load, heavy work in the background (section 3).
+5. **Security and privacy.** Users link real accounts. Credentials are encrypted and never logged, users see only leagues they belong to, and private notes stay private.
+
+In a pull request that trades one of these off, say so in the description. Reviewers check changes against this list first.
+
+---
+
 ## 1. How to work through this project
 
-- **One phase at a time, in the order defined in `roadmap.md` section 5.** Do not start Phase N+1 until Phase N's "Definition of done" is fully met and its tests pass. The phases are ordered with real dependencies between them (documented in roadmap.md section 6, "Process") — skipping ahead will produce code that depends on things that don't exist yet.
+- **One phase at a time, in the order defined in `roadmap.md` section 5.** Do not start Phase N+1 until Phase N's "Definition of done" is fully met and its tests pass. The phases are ordered with real dependencies between them (documented in roadmap.md section 7, "Process") — skipping ahead will produce code that depends on things that don't exist yet.
 - At the start of each phase, restate the phase's scope and Definition of done back before starting implementation, so scope is confirmed before work begins.
 - At the end of each phase, run the full test suite, confirm the Definition of done line-by-line, and treat that as a PR/review checkpoint before moving on — don't silently roll into the next phase in the same breath.
 - **Checkpoint after every discrete feature, not just at phase boundaries.** When one user-visible feature (a form, a page, a nav element, a bug fix) is done, tested, and green, stop and tell the human what changed and how to see/test it themselves — then wait for their go-ahead before starting the next feature. Don't chain multiple unrelated features together in one uninterrupted burst just because they were requested in the same message; the human wants the chance to look at and test each one before the next begins.
@@ -27,10 +46,10 @@ This project is built test-first, for every feature, every phase, no exceptions:
 
 Practical rules:
 - Every phase's Definition of done in `roadmap.md` lists specific test scenarios — these are required test cases, not suggestions. Treat them as a checklist.
-- Pure logic (scoring math, replacement value, grade formula, the lineup optimizer) is tested with fixtures and mocks — no database or network calls in these tests.
-- Provider adapters (Sleeper, ESPN, the FantasyPros projections client) are tested against **recorded fixture responses**, never live API calls, so the suite is deterministic and doesn't break when a season rolls over or an external API is rate-limited. Store fixtures alongside the tests that use them (e.g. `__fixtures__/sleeper/`).
+- Pure logic (scoring math, roster strength, grade formulas, the lineup calculator) is tested with fixtures and mocks — no database or network calls in these tests.
+- Provider adapters (league platforms, projections, the NFL calendar) are tested against **recorded fixture responses**, never live API calls, so the suite is deterministic and doesn't break when a season rolls over or an external API is rate-limited. Store fixtures alongside the tests that use them (e.g. `__fixtures__/sleeper/`).
 - Every bug fix ships with a regression test that fails against the old code and passes against the fix.
-- The valuation engine and grading logic are the core value proposition of this app — hold them to a higher coverage bar than peripheral UI code. If you have to triage, triage there last.
+- The valuation engine, grades and recommendations are the core value proposition of this app — hold them to a higher coverage bar than peripheral UI code. If you have to triage, triage there last.
 
 ## 3. Code quality standards
 
@@ -38,11 +57,11 @@ Practical rules:
 - **Name every variable for exactly what it holds.** No generic names (`data`, `value`, `item`, `temp`, `result`, `x`) when a specific name is available — `weeklyProjectedPointsByPlayer`, not `data`; `replacementLevelPointsPerGame`, not `value`; `startingLineupSlotsRemaining`, not `count`. This applies to loop variables and intermediate results, not just top-level state. A reviewer should understand what a variable contains from its name alone.
 - DRY: shared logic lives in one place and gets imported, never copy-pasted across providers or modules. Before writing a new helper, check whether an equivalent one already exists.
 - Keep the `LeagueProvider` interface as the single seam between platform-specific code (Sleeper, ESPN) and the rest of the app. Platform quirks stay inside their adapter and never leak into the valuation engine or UI. Same principle for `ProjectionsProvider` (Sleeper's weekly projections endpoint today, swappable later).
-- Keep the valuation engine's stages (projections → scoring adjustment → risk → team context → comparison) as separate, independently testable modules with clear input/output contracts. Do not collapse them into one large function for convenience, even when it would be shorter.
-- Every module whose output feeds the rationale generator (Phase 6+) must return a structured, labeled object (`{ component, impact, direction, magnitude }`), never a bare number.
+- Keep the valuation engine's stages (projections → scoring adjustment → availability → roster strength → comparison) as separate, independently testable modules with clear input/output contracts. Do not collapse them into one large function for convenience, even when it would be shorter.
+- Every module whose output feeds a grade, suggestion or written rationale must return a structured, labeled object (`{ component, impact, direction, magnitude }`), never a bare number.
 - Keep provider credentials and encryption keys out of source control from Phase 0 onward — environment variables only, and never logged.
 - **No page or card may block its render on unbounded or O(n) external work when the actual need is O(1) or small-n.** Concretely: never fetch or upsert more data than the view in front of the user actually requires (e.g. a roster of ~15-20 players must never trigger a write of Sleeper's entire ~12k-player list just to resolve a few missing names — filter to the specific IDs needed first). Prefer targeted lookups over "refresh everything, then read the one thing I need." If a data source only exposes a bulk endpoint, fetch the bulk payload but keep the *write* (DB upsert, cache set) scoped to what's actually needed for the current request — the network round-trip may be unavoidable, but sequential per-row DB writes for thousands of irrelevant rows on the request path is not. When work genuinely can't be scoped down (e.g. the routine daily full crosswalk sync), it must run out-of-band (background job, deferred `after()`, cron) rather than blocking a user-visible response.
-- **This same rule applies to caching, not just fetching — caching a bulk response wholesale doesn't make it cheap.** A real incident: the weekly projections cache stored an entire league's response (~3,200 players, ~830KB) as one blob per week, so reading it back from Redis cost about as much as fetching it live — a roster of ~15-20 players paid for the other ~3,000 on every single page view, cache hit or not (~11s per navigation either way). The fix (see `CachedPlayerProjectionsLookup`) is the standing pattern for any future bulk external source (e.g. ESPN, Phase 10): a thin raw provider that returns the bulk response, wrapped by a cache keyed *per item* (not per bulk request) with a separate "fully populated" marker so a legitimate "no data for this item" isn't mistaken for "never fetched." The raw bulk provider must not be reachable from anywhere outside that cache wrapper — enforced by a `no-restricted-imports` ESLint rule (see `eslint.config.mjs`), not just convention, since the convention alone already existed in this file and still didn't prevent it the first time.
+- **This same rule applies to caching, not just fetching — caching a bulk response wholesale doesn't make it cheap.** A real incident: the weekly projections cache stored an entire league's response (~3,200 players, ~830KB) as one blob per week, so reading it back from Redis cost about as much as fetching it live — a roster of ~15-20 players paid for the other ~3,000 on every single page view, cache hit or not (~11s per navigation either way). The fix (see `CachedPlayerProjectionsLookup`) is the standing pattern for any future bulk external source (e.g. ESPN, Phase 12): a thin raw provider that returns the bulk response, wrapped by a cache keyed *per item* (not per bulk request) with a separate "fully populated" marker so a legitimate "no data for this item" isn't mistaken for "never fetched." The raw bulk provider must not be reachable from anywhere outside that cache wrapper — enforced by a `no-restricted-imports` ESLint rule (see `eslint.config.mjs`), not just convention, since the convention alone already existed in this file and still didn't prevent it the first time.
 
 ## 4. Repository conventions
 
@@ -52,18 +71,20 @@ Suggested structure (adjust as the app grows, but keep the separation of concern
 /app or /pages          — Next.js routes
 /components              — UI components, organized by feature not by type
 /lib/valuation            — the valuation engine: one file/module per stage
-/lib/providers/league     — SleeperProvider, EspnProvider, LeagueProvider interface
-/lib/providers/projections — FantasyProsProvider, ProjectionsProvider interface
-/lib/rationale             — template-based rationale generator
+/lib/providers/league     — LeagueProvider interface, one adapter folder per platform
+/lib/projections          — ProjectionsProvider interface, SleeperProjectionsProvider, per-player cache
+/lib/leagueSettings       — position and lineup-slot registry, scoring presets
+/lib/leagueSync           — turns synced league data into app records and page views
+/lib/rationale             — template-based rationale generator (Phase 8)
 /prisma                   — schema, migrations
 /__tests__ or colocated *.test.ts — see testing conventions below
-/__fixtures__              — recorded API responses for provider tests
+__fixtures__/              — recorded API responses, next to the provider tests that use them
 roadmap.md                — product spec, phase source of truth (do not edit without the human's request)
-AGENTS.md                 — this file
+CLAUDE.md                 — this file (older comments call it AGENTS.md)
 ```
 
 - Colocate tests with the code they test where the framework supports it; otherwise mirror the source structure under `__tests__`.
-- One module = one responsibility. If a file is doing scoring adjustment *and* risk adjustment, split it — these are separate valuation stages by design (see `roadmap.md` section 5, Phases 3–5).
+- One module = one responsibility. If a file is doing scoring adjustment *and* risk adjustment, split it — these are separate valuation stages by design (see `roadmap.md` section 5, Phases 3 and 5).
 
 ## 5. Design system quick reference
 
@@ -99,11 +120,11 @@ Set these up in Phase 0, never commit real values:
 
 ```
 DATABASE_URL
-REDIS_URL
+UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN
 NEXTAUTH_SECRET
 GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET
-FANTASYPROS_API_KEY
-ESPN_CREDENTIAL_ENCRYPTION_KEY     # application-level encryption for SWID/espn_s2, Phase 10
+EMAIL_SERVER_HOST / EMAIL_SERVER_PORT / EMAIL_SERVER_USER / EMAIL_SERVER_PASSWORD / EMAIL_FROM   # production email sign-in
+ESPN_CREDENTIAL_ENCRYPTION_KEY     # application-level encryption for SWID/espn_s2, Phase 12
 ```
 
 ## 7. Git and PR conventions
@@ -120,7 +141,7 @@ ESPN_CREDENTIAL_ENCRYPTION_KEY     # application-level encryption for SWID/espn_
 
 Ask rather than guess when:
 - A requirement in one phase seems to conflict with something already built in an earlier phase.
-- A platform integration (Sleeper, ESPN) behaves differently than `roadmap.md` section 7 describes.
+- A platform integration (Sleeper, ESPN) behaves differently than `roadmap.md` section 8 describes.
 - A decision would be expensive to reverse later (schema design that's hard to migrate, a third-party dependency commitment).
 - **A feature's user flow isn't fully mapped out.** If `roadmap.md` names a step or screen but doesn't pin down the exact sequence, what's asked at each step, or how a step's choices affect what's stored (e.g. what a "platform" selector in a multi-step flow actually maps to in the data model) — stop and ask for the flow before building screens/ordering around a guess, rather than picking a reasonable-sounding interpretation and moving on.
 

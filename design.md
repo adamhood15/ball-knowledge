@@ -261,6 +261,9 @@ All captured live from the running app, dark mode, mobile viewport (420×900).
 ### Dashboard — with a synced/created league
 ![Dashboard with a league card](docs/design/screenshots/dashboard-with-league.png)
 
+The four "Create Custom League" screens below have been removed from the app.
+They stay here only as examples of the visual style.
+
 ### Create Custom League — league details (step 1)
 ![Wizard step 1 — league details](docs/design/screenshots/wizard-step1-details.png)
 
