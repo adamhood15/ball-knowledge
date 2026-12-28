@@ -77,7 +77,7 @@ describe("LeaguePlayerList", () => {
     renderList();
 
     const stickyControls = screen.getByTestId("player-list-controls");
-    expect(stickyControls).toHaveClass("sticky", "top-(--app-header-height)");
+    expect(stickyControls).toHaveClass("sticky", "top-18");
     expect(within(stickyControls).getByRole("navigation", { name: /positions/i })).toBeInTheDocument();
     expect(within(stickyControls).getAllByTestId("player-column-headings")[0]).toHaveTextContent("Flex rank");
     expect(within(stickyControls).queryByTestId("roster-player-row")).not.toBeInTheDocument();

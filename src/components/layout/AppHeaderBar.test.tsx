@@ -96,7 +96,7 @@ describe("AppHeaderBar", () => {
 
     render(<AppHeaderBar />);
 
-    expect(screen.getByRole("banner")).toHaveClass("h-(--app-header-height)");
+    expect(screen.getByRole("banner")).toHaveClass("h-18");
   });
 
   it("still shows back and log out buttons when viewing a league", () => {
