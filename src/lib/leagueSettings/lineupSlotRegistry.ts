@@ -3,7 +3,7 @@
  * called on screen, and the order slots are shown in. Everything that reasons about lineups
  * (starter counts, rankings, settings tables, colors) reads from here.
  *
- * Slot names are Sleeper's own, except that bench is stored as BENCH rather than Sleeper's BN.
+ * These are the app's own names: each platform's adapter translates its slot names into them.
  * Which slots a league has, and how many, always comes from its synced settings, never from here.
  */
 

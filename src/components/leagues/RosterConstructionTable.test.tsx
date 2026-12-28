@@ -6,11 +6,19 @@ function renderedRowTexts(): (string | null)[] {
   return screen.getAllByRole("row").map((row) => row.textContent);
 }
 
-describe("RosterConstructionTable", () => {
-  it("shows each slot and its count", () => {
-    render(<RosterConstructionTable rosterConstruction={{ QB: 1, RB: 2, BENCH: 6 }} />);
+const STANDARD_ROSTER_CONSTRUCTION = { QB: 1, RB: 2, WR: 2, TE: 1, FLEX: 1, BENCH: 4 };
 
-    expect(renderedRowTexts()).toEqual(["QB1", "RB2", "Bench6"]);
+describe("RosterConstructionTable", () => {
+  it("shows each slot and its count for a standard roster with a flex", () => {
+    render(<RosterConstructionTable rosterConstruction={STANDARD_ROSTER_CONSTRUCTION} />);
+
+    expect(renderedRowTexts()).toEqual(["QB1", "RB2", "WR2", "TE1", "Flex1", "Bench4"]);
+  });
+
+  it("shows a superflex slot alongside the standard roster's flex", () => {
+    render(<RosterConstructionTable rosterConstruction={{ ...STANDARD_ROSTER_CONSTRUCTION, SUPER_FLEX: 1 }} />);
+
+    expect(renderedRowTexts()).toEqual(["QB1", "RB2", "WR2", "TE1", "Flex1", "Superflex1", "Bench4"]);
   });
 
   it("lists slots in lineup order with readable names, whatever order the league stored them in", () => {

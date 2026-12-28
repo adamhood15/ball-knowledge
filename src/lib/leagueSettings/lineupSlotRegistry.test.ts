@@ -15,7 +15,7 @@ describe("FANTASY_POSITIONS", () => {
 });
 
 describe("LINEUP_SLOTS", () => {
-  it("covers every Sleeper lineup slot type, in display order with reserve slots last", () => {
+  it("covers every lineup slot type platforms use, in display order with reserve slots last", () => {
     expect(LINEUP_SLOTS.map((lineupSlot) => lineupSlot.name)).toEqual([
       "QB",
       "RB",
