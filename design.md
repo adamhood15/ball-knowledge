@@ -98,6 +98,9 @@ mixing jobs is the single most common way this system goes wrong (see
 - **Sticky tabs and column headings** (`LeaguePlayerList.tsx`) pin together below the
   app header at `top-(--app-header-height)`. On a position tab the heading names the rank
   ("TE rank") and the rows show only `#1`; on the All tab each row names its own.
+- **Dismissible pop-ups** (`RosterSyncNotice.tsx`, `useDismissibleNotice`) float above
+  the bottom nav with a pink border and an × button, and don't block the page. If
+  one warns about old or missing data, keep a small line on the page after it closes.
 - **Scroll bars** (`globals.css`) = pink thumb on the page background, in both
   modes. Never leave a scroll area with the browser's default gray bar; use
   `[scrollbar-width:thin]` for small ones like the Players tab row.
