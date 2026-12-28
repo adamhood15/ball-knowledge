@@ -60,13 +60,13 @@ describe("ScrollingPlayerCards", () => {
     ["FLEX", "Flex rank"],
     ["TE", "TE rank"],
     ["ALL", "Position rank"],
-  ])("heads the columns with the player, the rank and the value rating on the %s tab", (tabName, rankHeading) => {
+  ])("heads the columns with the rank, the player and the value rating on the %s tab", (tabName, rankHeading) => {
     render(<ScrollingPlayerCards leagueId="league-1" tabName={tabName} initialPlayers={[]} initialNextOffset={null} />);
 
     const [columnHeadings] = screen.getAllByTestId("player-column-headings");
     expect([...columnHeadings!.children].map((heading) => heading.textContent)).toEqual([
-      "Player",
       rankHeading,
+      "Player",
       "Value rating",
     ]);
   });

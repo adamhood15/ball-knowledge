@@ -167,7 +167,7 @@ describe("TeamRosterCard", () => {
     );
   });
 
-  it("shows the player's position rank in its own column, before the value badge", () => {
+  it("shows the player's position rank at the far left, before his photo, and his value at the end", () => {
     render(
       <TeamRosterCard
         players={[
@@ -188,8 +188,10 @@ describe("TeamRosterCard", () => {
     expect(valueBadge).toHaveTextContent(/^142\.3$/);
     // The rank is spelled out so the tier never relies on color alone.
     expect(rank).toHaveTextContent(/^RB ?#3$/);
-    expect(rank.nextElementSibling).toBe(valueBadge);
-    expect(valueBadge.nextElementSibling).toBeNull();
+    const card = screen.getByTestId("roster-player-row");
+    expect(card.firstElementChild).toBe(rank);
+    expect(rank.nextElementSibling?.querySelector("img") ?? rank.nextElementSibling).toHaveAttribute("src");
+    expect(card.lastElementChild).toBe(valueBadge);
     // One value per row: no separate plain-text value next to the badge any more.
     expect(screen.queryByTestId("player-projected-value")).not.toBeInTheDocument();
   });
@@ -309,9 +311,10 @@ describe("TeamRosterCard", () => {
     for (const valueBadge of valueBadges) {
       expect(valueBadge).toHaveClass("w-12", "h-8");
     }
-    // The player with no ranking yet has no rank to show.
+    // The player with no ranking yet keeps an empty column, so his photo lines up with the others.
     const ranks = screen.getAllByTestId("player-rank");
-    expect(ranks).toHaveLength(3);
+    expect(ranks).toHaveLength(4);
+    expect(ranks.filter((rank) => rank.textContent === "")).toHaveLength(1);
     for (const rank of ranks) expect(rank).toHaveClass("w-15");
   });
 
