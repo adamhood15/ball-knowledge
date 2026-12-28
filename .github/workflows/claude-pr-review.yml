@@ -37,7 +37,7 @@ jobs:
         run: >-
           gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/comments"
           --jq '.[] | select(.user.login == "claude[bot]" or .author_association == "OWNER")
-          | {id, in_reply_to_id, author: .user.login, path, line, body}'
+          | {id, in_reply_to_id, author: .user.login, path, line, original_line, body}'
           > earlier-review-comments.jsonl
 
       - uses: anthropics/claude-code-action@v1
@@ -53,7 +53,8 @@ jobs:
                and design.md if it changes any UI.
             2. Read the pull request with `gh pr view` and `gh pr diff`, then the surrounding code
                you need to judge it.
-            3. Read earlier-review-comments.jsonl. Don't repeat a point already made there. If an
+            3. Read earlier-review-comments.jsonl. Where `line` is null, the code has changed since the
+               comment; `original_line` is where it was. Don't repeat a point already made there. If an
                earlier point still isn't fixed, mention it in the summary instead.
 
             Look for, in this order:
