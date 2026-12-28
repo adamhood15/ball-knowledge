@@ -12,7 +12,7 @@ import { lineupSlotLabel } from "@/lib/leagueSettings/lineupSlotRegistry";
 import { playerImageUrl } from "@/lib/providers/league/sleeper/playerImageUrl";
 
 /** Shared with the Players page headings, so they line up with the columns. */
-export const PLAYER_RANK_COLUMN_WIDTH = "w-15";
+export const PLAYER_RANK_COLUMN_WIDTH = "w-10";
 export const PLAYER_VALUE_COLUMN_WIDTH = "w-12";
 
 /**
@@ -41,7 +41,7 @@ function PlayerRank({ player, showRankingGroup }: { player: TeamRosterPlayer; sh
     <span
       data-testid="player-rank"
       aria-hidden="true"
-      className={`flex ${PLAYER_RANK_COLUMN_WIDTH} flex-shrink-0 flex-col items-center whitespace-nowrap text-[11px] leading-tight text-muted-text tabular-nums`}
+      className={`flex ${PLAYER_RANK_COLUMN_WIDTH} flex-shrink-0 flex-col items-center text-center text-[10px] leading-tight text-muted-text tabular-nums`}
     >
       {ranking?.rank != null ? (
         <>

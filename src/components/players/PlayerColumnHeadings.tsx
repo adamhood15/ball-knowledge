@@ -7,7 +7,7 @@ function HeadingsForOneColumnOfCards({ rankHeading, className = "" }: { rankHead
     // Same padding, border and gaps as a player card, so each heading sits over its column.
     <div
       data-testid="player-column-headings"
-      className={`flex items-end gap-2 border-x-2 border-transparent px-2 text-[11px] leading-tight font-medium text-muted-text ${className}`}
+      className={`flex items-end gap-2 border-x-2 border-transparent px-2 text-[10px] leading-tight font-medium text-muted-text ${className}`}
     >
       <span className={`${PLAYER_RANK_COLUMN_WIDTH} flex-shrink-0 text-center`}>{rankHeading}</span>
       <span className="min-w-0 flex-1">Player</span>

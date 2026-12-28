@@ -315,7 +315,7 @@ describe("TeamRosterCard", () => {
     const ranks = screen.getAllByTestId("player-rank");
     expect(ranks).toHaveLength(4);
     expect(ranks.filter((rank) => rank.textContent === "")).toHaveLength(1);
-    for (const rank of ranks) expect(rank).toHaveClass("w-15");
+    for (const rank of ranks) expect(rank).toHaveClass("w-10");
   });
 
   it("shows the value in a neutral, uncolored badge while the league's rankings are still being built", () => {

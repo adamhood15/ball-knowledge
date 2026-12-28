@@ -92,8 +92,8 @@ mixing jobs is the single most common way this system goes wrong (see
   player the league can only start in a flex slot, or `Unranked` below the last
   numbered rank) so tier never relies on
   hue alone, and uses the neutral static-box style while a league's rankings
-  are still being built. The rank column (`w-15`) and badge (`h-8 w-12`) are
-  fixed sizes, wide enough for the longest label, so they line up down a list. Don't reuse these colors for engagement states.
+  are still being built. The rank column (`w-10`) and badge (`h-8 w-12`) are
+  fixed sizes (a long rank label wraps), so they line up down a list. Don't reuse these colors for engagement states.
 
 - **Sticky column headings** (`PlayerColumnHeadings.tsx`) pin below the app header
   at `top-(--app-header-height)`. On a position tab the heading names the rank
