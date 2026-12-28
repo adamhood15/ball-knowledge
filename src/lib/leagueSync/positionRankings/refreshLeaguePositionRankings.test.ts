@@ -9,6 +9,7 @@ function quarterbackProjection(externalPlayerId: string, week: number, reception
     externalPlayerId,
     name: externalPlayerId,
     position: "QB",
+    eligiblePositions: ["QB"],
     nflTeam: "KC",
     season: "2026",
     week,
@@ -65,13 +66,14 @@ describe("refreshLeaguePositionRankings", () => {
 
     expect(cache.set).toHaveBeenCalledWith("league-1", "2026", 17, {
       rankings: {
-        starterCountByPosition: { QB: 2 },
-        rankingGroupByPosition: { QB: "QB", RB: "RB", WR: "WR", TE: "TE", K: "K", DEF: "DEF", DL: "DL", LB: "LB", DB: "DB" },
-        rankedPlayersByPosition: {
-          QB: [
-            { playerId: "qb-b", projectedPointsPerWeek: 25 },
-            { playerId: "qb-a", projectedPointsPerWeek: 20 },
-          ],
+        rankingListBySlot: {
+          QB: {
+            leagueStarterCount: 2,
+            rankedPlayers: [
+              { playerId: "qb-b", projectedPointsPerWeek: 25 },
+              { playerId: "qb-a", projectedPointsPerWeek: 20 },
+            ],
+          },
         },
       },
       computedAtUnixSeconds: 1_000,

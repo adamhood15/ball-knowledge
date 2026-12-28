@@ -8,6 +8,7 @@ function projectionFor(externalPlayerId: string, week: number): WeeklyPlayerProj
     externalPlayerId,
     name: "Test Player",
     position: "WR",
+    eligiblePositions: ["WR"],
     nflTeam: "LAR",
     season: "2026",
     week,

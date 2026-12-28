@@ -13,6 +13,8 @@ export interface WeeklyPlayerProjection {
   name: string;
   /** Canonical position naming (QB/RB/WR/TE/K/DEF), not the provider's own position code. */
   position: string;
+  /** Every position he can start at, in the same naming. */
+  eligiblePositions: string[];
   nflTeam: string | null;
   season: string;
   week: number;

@@ -81,6 +81,19 @@ describe("SleeperProjectionsProvider", () => {
     expect(fullbackProjection).toMatchObject({ externalPlayerId: "1379", position: "RB" });
   });
 
+  it("carries every position a player can start at, so he can be ranked for each of them", async () => {
+    const dualEligibleEntry = {
+      player_id: "4040",
+      player: { first_name: "Danielle", last_name: "Hunter", position: "DE", fantasy_positions: ["DL", "LB"], team: "HOU" },
+      stats: { idp_sack: 0.6 },
+    };
+    const provider = new SleeperProjectionsProvider(fakeFetch([dualEligibleEntry]));
+
+    const [defenderProjection] = await provider.getWeeklyProjections("2026", 16);
+
+    expect(defenderProjection).toMatchObject({ position: "DL", eligiblePositions: ["DL", "LB"] });
+  });
+
   it("maps a player's raw weekly stats into the canonical stat-line keys", async () => {
     const fetchImpl = fakeFetch(weekSixFixture);
     const provider = new SleeperProjectionsProvider(fetchImpl);

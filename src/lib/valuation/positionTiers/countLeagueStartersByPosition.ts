@@ -1,10 +1,4 @@
-import { FANTASY_POSITIONS, FLEX_LINEUP_SLOTS } from "@/lib/leagueSettings/lineupSlotRegistry";
-
-// Fill the most restrictive flex slots first, so a narrow slot (e.g. REC_FLEX) isn't left with no
-// one eligible because a broader slot already took its only candidates.
-const FLEX_SLOTS_MOST_RESTRICTIVE_FIRST = [...FLEX_LINEUP_SLOTS].sort(
-  (firstSlot, secondSlot) => firstSlot.eligiblePositions.length - secondSlot.eligiblePositions.length,
-);
+import { FANTASY_POSITIONS, FLEX_LINEUP_SLOTS_NARROWEST_FIRST } from "@/lib/leagueSettings/lineupSlotRegistry";
 
 /**
  * How many players at each position start league-wide in a typical week: every team's dedicated
@@ -31,7 +25,9 @@ export function countLeagueStartersByPosition({
     if (dedicatedSlotsPerTeam > 0) starterCountByPosition[position] = dedicatedSlotsPerTeam * teamCount;
   }
 
-  for (const flexSlot of FLEX_SLOTS_MOST_RESTRICTIVE_FIRST) {
+  // Narrowest first, so a slot like REC_FLEX isn't left with no one eligible because a broader slot
+  // already took its only candidates.
+  for (const flexSlot of FLEX_LINEUP_SLOTS_NARROWEST_FIRST) {
     const leagueWideFlexSpots = (rosterConstruction[flexSlot.name] ?? 0) * teamCount;
 
     for (let filledFlexSpots = 0; filledFlexSpots < leagueWideFlexSpots; filledFlexSpots++) {

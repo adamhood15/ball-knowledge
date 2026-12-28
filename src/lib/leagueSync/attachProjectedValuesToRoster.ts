@@ -72,7 +72,7 @@ export async function attachProjectedValuesToRoster({
           ...player,
           projectedValue: playerProjectedValue?.projectedValue ?? null,
           projectedPointsPerWeek,
-          ...placeRosterPlayer(player.canonicalPlayerId, projectedPointsPerWeek, player.position, leaguePositionRankings),
+          ...placeRosterPlayer(player, projectedPointsPerWeek, leaguePositionRankings),
         };
       }),
       projectionsUnavailable: false,
@@ -88,14 +88,13 @@ type RosterPlayerPlacement = Pick<TeamRosterPlayer, "positionRank" | "positionTi
 const UNPLACED: RosterPlayerPlacement = { positionRank: null, positionTier: null, positionRankGroup: null };
 
 function placeRosterPlayer(
-  canonicalPlayerId: string,
+  { canonicalPlayerId, position, eligiblePositions }: TeamRosterPlayer,
   projectedPointsPerWeek: number | null,
-  position: string | null,
   leaguePositionRankings: LeaguePositionRankings | null,
 ): RosterPlayerPlacement {
   if (projectedPointsPerWeek === null || position === null || leaguePositionRankings === null) return UNPLACED;
   const { positionRank, positionTier, rankingGroup } = placePlayerInPositionRankings(
-    { playerId: canonicalPlayerId, projectedPointsPerWeek, position },
+    { playerId: canonicalPlayerId, projectedPointsPerWeek, position, eligiblePositions },
     leaguePositionRankings,
   );
   return { positionRank, positionTier, positionRankGroup: rankingGroup };

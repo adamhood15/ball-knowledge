@@ -66,6 +66,11 @@ export const LINEUP_SLOTS: readonly LineupSlotDefinition[] = [
 
 export const FLEX_LINEUP_SLOTS = LINEUP_SLOTS.filter((lineupSlot) => lineupSlot.kind === "flex");
 
+/** Flex slots that accept the fewest positions come first. */
+export const FLEX_LINEUP_SLOTS_NARROWEST_FIRST = [...FLEX_LINEUP_SLOTS].sort(
+  (firstSlot, secondSlot) => firstSlot.eligiblePositions.length - secondSlot.eligiblePositions.length,
+);
+
 const LINEUP_SLOT_BY_NAME = new Map<string, LineupSlotDefinition>(
   LINEUP_SLOTS.map((lineupSlot) => [lineupSlot.name, lineupSlot]),
 );

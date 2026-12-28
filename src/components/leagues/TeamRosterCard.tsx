@@ -7,7 +7,7 @@ import {
 } from "@/lib/design/positionTierColors";
 import { injuryStatusBadgeLabel } from "@/lib/injuries/injuryStatusBadgeLabel";
 import { injuryStatusBadgeClasses } from "@/lib/injuries/injuryStatusBadgeStyle";
-import { FANTASY_POSITIONS } from "@/lib/leagueSettings/lineupSlotRegistry";
+import { FANTASY_POSITIONS, lineupSlotLabel } from "@/lib/leagueSettings/lineupSlotRegistry";
 import { playerImageUrl } from "@/lib/providers/league/sleeper/playerImageUrl";
 import type { PositionTier } from "@/lib/valuation/positionTiers/positionTier";
 
@@ -15,6 +15,8 @@ export interface TeamRosterPlayer {
   canonicalPlayerId: string;
   name: string | null;
   position: string | null;
+  /** Every position he can start at; empty when his position is unknown. */
+  eligiblePositions: string[];
   nflTeam: string | null;
   /** Real bye week, or null if the player hasn't been backfilled with one yet. */
   byeWeek: number | null;
@@ -30,8 +32,8 @@ export interface TeamRosterPlayer {
   positionRank: number | null;
   /** Tier at their position (drives the badge color), or null before the league has been ranked. */
   positionTier: PositionTier | null;
-  /** The list positionRank is within: the player's own position, or "IDP" for a defender ranked
-   * among all defenders because the league only starts his position through IDP_FLEX. */
+  /** The lineup slot whose list positionRank is within: usually his own position, or a flex slot
+   * (e.g. "IDP_FLEX") when the league only starts his position through a flex. */
   positionRankGroup: string | null;
   /** The league's starting slot this player fills (e.g. "QB", "FLEX"), or null if benched. */
   rosterSlot: string | null;
@@ -53,12 +55,10 @@ function ProjectedValueBadge({
   positionRankGroup: string | null;
 }) {
   const badgeColorClasses = positionTier ? POSITION_TIER_BADGE_CLASSES[positionTier] : UNTIERED_BADGE_CLASSES;
-  // Shown only once the league is ranked; a bottom-tier player below every ranked player gets the
-  // position alone rather than an invented rank number.
-  // The rank is within whichever list the player was ranked in (e.g. "IDP" for a flex-only
+  // The rank is within whichever list the player was ranked in (e.g. "IDP flex" for a flex-only
   // defender). Shown only once the league is ranked; a bottom-tier player below every ranked player
   // gets the list name alone rather than an invented rank number.
-  const rankingGroupName = positionRankGroup ?? position;
+  const rankingGroupName = positionRankGroup ? lineupSlotLabel(positionRankGroup) : position;
   const positionRankLabel =
     positionTier && rankingGroupName ? `${rankingGroupName}${positionRank ? ` #${positionRank}` : ""}` : null;
   const accessibleDescription = [

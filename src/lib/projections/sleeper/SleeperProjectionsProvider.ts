@@ -90,8 +90,9 @@ export class SleeperProjectionsProvider implements ProjectionsProvider {
     return entries.flatMap((entry) => {
       const player = entry.player;
       // Read the same way as the stored player list, so a player has one position everywhere.
-      const position = player ? readPlatformPlayerPositions(player)?.position : undefined;
-      if (!player || !position) return [];
+      const playerPositions = player ? readPlatformPlayerPositions(player) : null;
+      if (!player || !playerPositions) return [];
+      const { position, eligiblePositions } = playerPositions;
 
       const injuryRisk = injuryStatusToRiskLevel(player.injury_status);
       return [
@@ -99,6 +100,7 @@ export class SleeperProjectionsProvider implements ProjectionsProvider {
           externalPlayerId: entry.player_id,
           name: playerDisplayName(player),
           position,
+          eligiblePositions,
           nflTeam: player.team ?? null,
           season,
           week,
