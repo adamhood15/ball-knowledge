@@ -4,6 +4,7 @@ import {
   FANTASY_POSITIONS,
   FLEX_LINEUP_SLOTS,
   getLineupSlotDefinition,
+  isStartingSlot,
   LINEUP_SLOTS,
   lineupSlotLabel,
 } from "@/lib/leagueSettings/lineupSlotRegistry";
@@ -75,6 +76,13 @@ describe("getLineupSlotDefinition", () => {
 
   it("isn't fooled by names inherited from Object.prototype", () => {
     expect(getLineupSlotDefinition("constructor")).toBeNull();
+  });
+});
+
+describe("isStartingSlot", () => {
+  it("is true for position and flex slots, and false for reserve and unknown ones", () => {
+    expect(["QB", "FLEX", "IDP_FLEX"].map(isStartingSlot)).toEqual([true, true, true]);
+    expect(["BENCH", "IR", "TAXI", "MYSTERY_FLEX"].map(isStartingSlot)).toEqual([false, false, false, false]);
   });
 });
 

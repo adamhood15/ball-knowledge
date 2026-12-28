@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import { FANTASY_POSITIONS } from "@/lib/leagueSettings/lineupSlotRegistry";
+import { getLatestLeagueRosters } from "@/lib/leagueSync/getLatestLeagueRosters";
 import { normalizePlayerName } from "@/lib/trade/normalizePlayerName";
 
 const DEFAULT_SEARCH_LIMIT = 8;
@@ -12,37 +13,12 @@ export interface PlayerSearchResult {
   nflTeam: string | null;
 }
 
-interface RosterSnapshotPlayer {
-  canonicalPlayerId: string;
-}
-
-/**
- * The league's currently rostered players, one query regardless of team count: `distinct` +
- * `orderBy` asks Postgres for only the latest Roster row per team (not every snapshot a league
- * has ever accumulated), so this doesn't grow into an N+1 (or an N-row-per-sync full scan) as
- * either the roster count or sync history grows. See AGENTS.md section 3 on scoping DB work to
- * what the view actually needs.
- */
-async function leagueRosteredPlayerIds({
-  prisma,
-  leagueId,
-}: {
-  prisma: Pick<PrismaClient, "roster">;
-  leagueId: string;
-}): Promise<Set<string>> {
-  const latestRosterPerTeam = await prisma.roster.findMany({
-    where: { team: { leagueId } },
-    orderBy: { snapshotAt: "desc" },
-    distinct: ["teamId"],
-    select: { players: true },
-  });
-
-  const canonicalPlayerIds = new Set<string>();
-  for (const roster of latestRosterPerTeam) {
-    const rosterPlayers = (roster.players as unknown as RosterSnapshotPlayer[] | undefined) ?? [];
-    for (const rosterPlayer of rosterPlayers) canonicalPlayerIds.add(rosterPlayer.canonicalPlayerId);
-  }
-  return canonicalPlayerIds;
+async function leagueRosteredPlayerIds(
+  prisma: Pick<PrismaClient, "roster">,
+  leagueId: string,
+): Promise<Set<string>> {
+  const teamRosters = await getLatestLeagueRosters({ prisma, leagueId });
+  return new Set(teamRosters.flatMap((teamRoster) => teamRoster.players.map((player) => player.canonicalPlayerId)));
 }
 
 /**
@@ -82,7 +58,7 @@ export async function searchPlayers({
     });
     if (!league) return [];
 
-    canonicalPlayerIdFilter = await leagueRosteredPlayerIds({ prisma, leagueId });
+    canonicalPlayerIdFilter = await leagueRosteredPlayerIds(prisma, leagueId);
     if (canonicalPlayerIdFilter.size === 0) return [];
   }
 

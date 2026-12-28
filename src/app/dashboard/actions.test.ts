@@ -5,6 +5,7 @@ const redirectMock = vi.hoisted(() => vi.fn());
 const afterMock = vi.hoisted(() => vi.fn());
 const syncSleeperLeagueMock = vi.hoisted(() => vi.fn());
 const refreshCrosswalkMock = vi.hoisted(() => vi.fn());
+const checkLeagueLineupsMock = vi.hoisted(() => vi.fn());
 const resolveSleeperUsernameMock = vi.hoisted(() => vi.fn());
 const getCurrentNflSeasonMock = vi.hoisted(() => vi.fn());
 const getSleeperUserLeaguesMock = vi.hoisted(() => vi.fn());
@@ -14,6 +15,7 @@ vi.mock("@/auth", () => ({ auth: authMock }));
 vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 vi.mock("next/server", () => ({ after: afterMock }));
 vi.mock("@/lib/leagueSync/syncSleeperLeague", () => ({ syncSleeperLeague: syncSleeperLeagueMock }));
+vi.mock("@/lib/leagueSync/checkLeagueLineups", () => ({ checkLeagueLineups: checkLeagueLineupsMock }));
 vi.mock("@/lib/providers/league/sleeper/refreshPlayerCrosswalk", () => ({
   refreshSleeperPlayerCrosswalkIfStale: refreshCrosswalkMock,
 }));
@@ -143,6 +145,7 @@ describe("syncSelectedSleeperLeaguesAction", () => {
     afterMock.mockReset();
     syncSleeperLeagueMock.mockReset();
     refreshCrosswalkMock.mockReset().mockResolvedValue({ refreshed: false, playersUpserted: 0 });
+    checkLeagueLineupsMock.mockReset().mockResolvedValue(undefined);
   });
 
   it("redirects to sign-in when there is no signed-in user", async () => {
@@ -198,6 +201,35 @@ describe("syncSelectedSleeperLeaguesAction", () => {
       expect.stringContaining("player crosswalk refresh"),
       expect.any(Error),
     );
+
+    consoleErrorSpy.mockRestore();
+  });
+
+  it("checks every synced league's lineups in the background, after the player refresh has filled in positions", async () => {
+    authMock.mockResolvedValue({ user: { id: "user-1" } });
+    syncSleeperLeagueMock.mockResolvedValueOnce({ leagueId: "league-a" }).mockResolvedValueOnce({ leagueId: "league-b" });
+
+    await syncSelectedSleeperLeaguesAction("12345", ["111", "222"]);
+    expect(checkLeagueLineupsMock).not.toHaveBeenCalled();
+    await afterMock.mock.calls[0]![0]();
+
+    expect(checkLeagueLineupsMock.mock.calls.map(([{ leagueId }]) => leagueId)).toEqual(["league-a", "league-b"]);
+    expect(refreshCrosswalkMock.mock.invocationCallOrder[0]!).toBeLessThan(
+      checkLeagueLineupsMock.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it("logs a failed lineup check and still checks the other leagues", async () => {
+    authMock.mockResolvedValue({ user: { id: "user-1" } });
+    syncSleeperLeagueMock.mockResolvedValueOnce({ leagueId: "league-a" }).mockResolvedValueOnce({ leagueId: "league-b" });
+    checkLeagueLineupsMock.mockReset().mockRejectedValueOnce(new Error("database unavailable")).mockResolvedValue(undefined);
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await syncSelectedSleeperLeaguesAction("12345", ["111", "222"]);
+
+    await expect(afterMock.mock.calls[0]![0]()).resolves.toBeUndefined();
+    expect(consoleErrorSpy).toHaveBeenCalledWith(expect.stringContaining("league-a"), expect.any(Error));
+    expect(checkLeagueLineupsMock).toHaveBeenCalledTimes(2);
 
     consoleErrorSpy.mockRestore();
   });
