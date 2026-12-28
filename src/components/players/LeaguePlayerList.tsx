@@ -16,19 +16,39 @@ const MESSAGE_BOX_CLASSES =
 
 const ROSTERS_OUTDATED_AFTER_MS = 24 * 60 * 60 * 1000;
 
+function SyncLeagueLink() {
+  return (
+    <Link href="/dashboard" className="text-secondary-accent underline">
+      Sync the league again
+    </Link>
+  );
+}
+
 /** Rosters only change here when the league is synced, so "Available" is only as good as the last sync. */
-function RosterSyncNote({ rostersSyncedAt, now }: { rostersSyncedAt: Date; now: Date }) {
+function RosterSyncNote({
+  rostersSyncedAt,
+  hasEveryRoster,
+  now,
+}: {
+  rostersSyncedAt: Date | null;
+  hasEveryRoster: boolean;
+  now: Date;
+}) {
+  if (!hasEveryRoster || !rostersSyncedAt) {
+    return (
+      <p role="status" className={MESSAGE_BOX_CLASSES}>
+        Some teams&apos; rosters haven&apos;t synced, so we can&apos;t tell who&apos;s available.{" "}
+        <SyncLeagueLink /> to fix it.
+      </p>
+    );
+  }
   const lastSynced = `Rosters last synced ${formatTimeAgo(rostersSyncedAt, now)}.`;
   if (now.getTime() - rostersSyncedAt.getTime() <= ROSTERS_OUTDATED_AFTER_MS) {
     return <p className="text-xs text-muted-text">{lastSynced}</p>;
   }
   return (
     <p role="status" className={MESSAGE_BOX_CLASSES}>
-      {lastSynced} Who&apos;s available may be out of date.{" "}
-      <Link href="/dashboard" className="text-secondary-accent underline">
-        Sync the league again
-      </Link>{" "}
-      to update it.
+      {lastSynced} Who&apos;s available may be out of date. <SyncLeagueLink /> to update it.
     </p>
   );
 }
@@ -43,7 +63,7 @@ export function LeaguePlayerList({
   playerList: LeaguePlayerListData;
   now: Date;
 }) {
-  const { tabs, selectedTab, status, players, nextOffset, rostersSyncedAt } = playerList;
+  const { tabs, selectedTab, status, players, nextOffset, rostersSyncedAt, hasEveryRoster } = playerList;
 
   return (
     <div className="flex flex-col gap-4">
@@ -65,7 +85,7 @@ export function LeaguePlayerList({
 
       {status === "ready" ? (
         <>
-          {rostersSyncedAt ? <RosterSyncNote rostersSyncedAt={rostersSyncedAt} now={now} /> : null}
+          <RosterSyncNote rostersSyncedAt={rostersSyncedAt} hasEveryRoster={hasEveryRoster} now={now} />
           {/* Keyed by tab, so opening another one starts a fresh list. */}
           <ScrollingPlayerCards
             key={selectedTab.name}

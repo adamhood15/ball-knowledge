@@ -20,6 +20,7 @@ function listedPlayer(canonicalPlayerId: string): ListedPlayer {
     positionRankGroup: "RB",
     rosterSlot: null,
     rosteredByTeamName: null,
+    isAvailabilityKnown: true,
   };
 }
 
@@ -70,6 +71,15 @@ describe("ScrollingPlayerCards", () => {
 
     act(() => reportNearEndOfList());
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("doesn't call a loaded player available when a team's roster is missing", async () => {
+    respondWith([{ ...listedPlayer("2"), isAvailabilityKnown: false }], null);
+    renderCards();
+
+    act(() => reportNearEndOfList());
+
+    expect(await screen.findByText(/availability unknown/i)).toBeInTheDocument();
   });
 
   it("asks for each batch once, however often the browser reports the end is close", async () => {
