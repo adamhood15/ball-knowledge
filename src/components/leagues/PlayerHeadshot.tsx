@@ -16,6 +16,7 @@ export function PlayerHeadshot({ src, className = "" }: { src: string; className
     <img
       src={src}
       alt=""
+      loading="lazy"
       data-testid="player-headshot-image"
       onError={() => setHasError(true)}
       className={`${boxClassName} object-cover`}

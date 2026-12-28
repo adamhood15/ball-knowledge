@@ -38,10 +38,19 @@ export interface LeaguePositionRankings {
   rankingListBySlot: Record<string, SlotRankingList>;
 }
 
+/** The list holding every player who can start anywhere in the league, whatever the slot. */
+export const ALL_PLAYERS_LIST = "ALL";
+
+export interface LeaguePositionRankingsWithOrder extends LeaguePositionRankings {
+  /** Every player in each slot's list and in ALL_PLAYERS_LIST, best first, however low he ranks. */
+  playerIdsByList: Record<string, string[]>;
+}
+
 /** A player with everything needed to place him in each list he's eligible for. */
 interface EligibleRankedPlayer extends RankedPlayer {
   position: string;
   eligiblePositions: readonly string[];
+  nflTeam: string | null;
 }
 
 /**
@@ -64,7 +73,7 @@ export function buildLeaguePositionRankings({
   rosterConstruction: Record<string, number>;
   teamCount: number;
   byeWeekForNflTeam: (nflTeam: string | null) => number | null;
-}): LeaguePositionRankings {
+}): LeaguePositionRankingsWithOrder {
   const everyRankedPlayer = rankEveryPlayer({ weeklyProjections, currentWeek, scoringSettings, byeWeekForNflTeam });
 
   // Counted at each player's main position only, so nobody fills two starting spots.
@@ -79,6 +88,8 @@ export function buildLeaguePositionRankings({
   });
 
   const rankingListBySlot: Record<string, SlotRankingList> = {};
+  const playerIdsByList: Record<string, string[]> = {};
+  const startablePlayerIds = new Set<string>();
   for (const lineupSlot of LINEUP_SLOTS) {
     if (lineupSlot.kind === "reserve" || !rosterConstruction[lineupSlot.name]) continue;
     const leagueStarterCount = lineupSlot.eligiblePositions.reduce(
@@ -87,15 +98,27 @@ export function buildLeaguePositionRankings({
     );
     if (leagueStarterCount === 0) continue;
 
+    const slotPlayers = everyRankedPlayer.filter((rankedPlayer) =>
+      canStartInSlot(rankedPlayer.eligiblePositions, lineupSlot),
+    );
+    playerIdsByList[lineupSlot.name] = slotPlayers.filter(isWorthListing).map((rankedPlayer) => rankedPlayer.playerId);
+    for (const playerId of playerIdsByList[lineupSlot.name]!) startablePlayerIds.add(playerId);
     rankingListBySlot[lineupSlot.name] = {
       leagueStarterCount,
-      rankedPlayers: everyRankedPlayer
-        .filter((rankedPlayer) => canStartInSlot(rankedPlayer.eligiblePositions, lineupSlot))
+      rankedPlayers: slotPlayers
         .slice(0, lowestNumberedRank(leagueStarterCount))
         .map(({ playerId, projectedPointsPerWeek }) => ({ playerId, projectedPointsPerWeek })),
     };
   }
-  return { rankingListBySlot };
+  playerIdsByList[ALL_PLAYERS_LIST] = everyRankedPlayer
+    .filter((rankedPlayer) => startablePlayerIds.has(rankedPlayer.playerId))
+    .map((rankedPlayer) => rankedPlayer.playerId);
+  return { rankingListBySlot, playerIdsByList };
+}
+
+/** Sleeper still sends rows for players who left the NFL: no team, and projected for nothing. */
+function isWorthListing({ nflTeam, projectedPointsPerWeek }: EligibleRankedPlayer): boolean {
+  return nflTeam !== null || projectedPointsPerWeek > 0;
 }
 
 function canStartInSlot(eligiblePositions: readonly string[], lineupSlot: LineupSlotDefinition): boolean {
@@ -154,6 +177,7 @@ function rankEveryPlayer({
       playerId,
       position: playerProjections.position,
       eligiblePositions: playerProjections.eligiblePositions,
+      nflTeam: playerProjections.nflTeam,
       projectedPointsPerWeek: projectedWeeksSummary.projectedPointsPerWeek,
     });
   }

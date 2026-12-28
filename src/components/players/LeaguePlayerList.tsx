@@ -1,24 +1,18 @@
 import Link from "next/link";
-import { PlayerCard } from "@/components/leagues/PlayerCard";
 import { PROJECTIONS_UNAVAILABLE_MESSAGE } from "@/components/leagues/TeamRosterCard";
 import { PlayerListTabNav } from "@/components/players/PlayerListTabNav";
+import { ScrollingPlayerCards } from "@/components/players/ScrollingPlayerCards";
 import type { LeaguePlayerList as LeaguePlayerListData } from "@/lib/leaguePlayers/getLeaguePlayerList";
-import { ALL_PLAYERS_TAB } from "@/lib/leaguePlayers/playerListTabs";
 import { formatTimeAgo } from "@/lib/time/formatTimeAgo";
+import { ALL_PLAYERS_LIST } from "@/lib/valuation/positionTiers/leaguePositionRankings";
 
-function playerListHref(leagueId: string, tabName: string, pageNumber = 1): string {
-  const searchParams = new URLSearchParams();
-  if (tabName !== ALL_PLAYERS_TAB) searchParams.set("position", tabName);
-  if (pageNumber > 1) searchParams.set("page", String(pageNumber));
-  const queryString = searchParams.toString();
-  return `/leagues/${leagueId}/players${queryString ? `?${queryString}` : ""}`;
+function playerListHref(leagueId: string, tabName: string): string {
+  const playersHref = `/leagues/${leagueId}/players`;
+  return tabName === ALL_PLAYERS_LIST ? playersHref : `${playersHref}?${new URLSearchParams({ position: tabName })}`;
 }
 
 const MESSAGE_BOX_CLASSES =
   "rounded-none border-2 border-muted-text/30 px-3 py-2 text-sm text-body-text shadow-[2px_2px_0_0_var(--color-neutral-shadow)]";
-
-const PAGE_LINK_CLASSES =
-  "rounded-none border-2 border-muted-text/30 px-3 py-1.5 text-body-text shadow-[2px_2px_0_0_var(--color-neutral-shadow)] hover:border-card-border hover:shadow-[2px_2px_0_0_var(--color-card-border)]";
 
 const ROSTERS_OUTDATED_AFTER_MS = 24 * 60 * 60 * 1000;
 
@@ -49,7 +43,7 @@ export function LeaguePlayerList({
   playerList: LeaguePlayerListData;
   now: Date;
 }) {
-  const { tabs, selectedTab, status, players, pageNumber, pageCount, rostersSyncedAt } = playerList;
+  const { tabs, selectedTab, status, players, nextOffset, rostersSyncedAt } = playerList;
 
   return (
     <div className="flex flex-col gap-4">
@@ -72,38 +66,15 @@ export function LeaguePlayerList({
       {status === "ready" ? (
         <>
           {rostersSyncedAt ? <RosterSyncNote rostersSyncedAt={rostersSyncedAt} now={now} /> : null}
-          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {players.map((player) => (
-              <PlayerCard
-                key={player.canonicalPlayerId}
-                player={player}
-                availability={player.rosteredByTeamName ?? "Available"}
-              />
-            ))}
-          </ul>
+          {/* Keyed by tab, so opening another one starts a fresh list. */}
+          <ScrollingPlayerCards
+            key={selectedTab.name}
+            leagueId={leagueId}
+            tabName={selectedTab.name}
+            initialPlayers={players}
+            initialNextOffset={nextOffset}
+          />
         </>
-      ) : null}
-
-      {pageCount > 1 ? (
-        <nav aria-label="Pages" className="flex items-center justify-between gap-2 text-sm">
-          {pageNumber > 1 ? (
-            <Link href={playerListHref(leagueId, selectedTab.name, pageNumber - 1)} replace prefetch={false} className={PAGE_LINK_CLASSES}>
-              Previous
-            </Link>
-          ) : (
-            <span />
-          )}
-          <span className="text-muted-text">
-            Page {pageNumber} of {pageCount}
-          </span>
-          {pageNumber < pageCount ? (
-            <Link href={playerListHref(leagueId, selectedTab.name, pageNumber + 1)} replace prefetch={false} className={PAGE_LINK_CLASSES}>
-              Next
-            </Link>
-          ) : (
-            <span />
-          )}
-        </nav>
       ) : null}
     </div>
   );

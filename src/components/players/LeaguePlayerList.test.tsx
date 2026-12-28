@@ -39,8 +39,7 @@ function renderList(overrides: Partial<LeaguePlayerListData> = {}) {
         selectedTab: TABS[2]!,
         status: "ready",
         players: [listedPlayer("1", "Alice's Aces"), listedPlayer("2", null)],
-        pageNumber: 1,
-        pageCount: 1,
+        nextOffset: null,
         rostersSyncedAt: new Date("2026-12-28T10:00:00Z"),
         ...overrides,
       }}
@@ -88,20 +87,6 @@ describe("LeaguePlayerList", () => {
     renderList();
 
     expect(screen.queryByText(/out of date/i)).not.toBeInTheDocument();
-  });
-
-  it("links to the next and previous pages only when they exist", () => {
-    renderList({ pageNumber: 2, pageCount: 3 });
-
-    expect(screen.getByText("Page 2 of 3")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /previous/i })).toHaveAttribute("href", "/leagues/league-1/players?position=FLEX");
-    expect(screen.getByRole("link", { name: /next/i })).toHaveAttribute("href", "/leagues/league-1/players?position=FLEX&page=3");
-  });
-
-  it("shows no page links for a single page", () => {
-    renderList();
-
-    expect(screen.queryByRole("link", { name: /previous|next/i })).not.toBeInTheDocument();
   });
 
   it("explains why there are no players instead of showing an empty list", () => {
