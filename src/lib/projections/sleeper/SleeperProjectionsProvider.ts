@@ -5,7 +5,10 @@ import type {
   WeeklyPlayerProjection,
 } from "@/lib/projections/ProjectionsProvider";
 import { deriveHeuristicVariance } from "@/lib/projections/heuristicVariance";
-import { toFantasyPosition } from "@/lib/leagueSettings/fantasyPositions";
+import {
+  readPlatformPlayerPositions,
+  type SleeperPlayerPositionFields,
+} from "@/lib/providers/league/sleeper/playerPositions";
 
 const SLEEPER_PROJECTIONS_BASE_URL = "https://api.sleeper.app/projections/nfl";
 
@@ -27,10 +30,9 @@ function injuryStatusToRiskLevel(status: string | null | undefined): InjuryRiskL
 // position, plus a few non-stat fields (see isScoreableStatKey).
 type SleeperProjectionStats = Record<string, number | null | undefined>;
 
-interface SleeperProjectionPlayer {
+interface SleeperProjectionPlayer extends SleeperPlayerPositionFields {
   first_name?: string;
   last_name?: string;
-  position: string | null;
   team: string | null;
   injury_status?: string | null;
 }
@@ -87,9 +89,8 @@ export class SleeperProjectionsProvider implements ProjectionsProvider {
 
     return entries.flatMap((entry) => {
       const player = entry.player;
-      // Detailed defensive positions (DE, CB...) become the DL/LB/DB group league slots use;
-      // offensive linemen and special teamers, which no league starts, are dropped.
-      const position = toFantasyPosition(player?.position ?? null);
+      // Read the same way as the stored player list, so a player has one position everywhere.
+      const position = player ? readPlatformPlayerPositions(player)?.position : undefined;
       if (!player || !position) return [];
 
       const injuryRisk = injuryStatusToRiskLevel(player.injury_status);

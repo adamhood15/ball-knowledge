@@ -18,6 +18,8 @@ function fakeFetch(responsesByUrlSuffix: Record<string, unknown>) {
   });
 }
 
+const LEAGUE_LINEUP_SLOTS = leagueFixture.roster_positions.map((slot) => (slot === "BN" ? "BENCH" : slot));
+
 describe("SleeperProvider", () => {
   const leagueId = leagueFixture.league_id;
 
@@ -30,7 +32,9 @@ describe("SleeperProvider", () => {
     expect(info.externalLeagueId).toBe(leagueId);
     expect(info.name).toBe(leagueFixture.name);
     expect(info.season).toBe(leagueFixture.season);
-    expect(info.rosterPositionSlots).toEqual(leagueFixture.roster_positions);
+    // The app's own slot names: Sleeper's "BN" is stored as "BENCH".
+    const startingSlots = ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "FLEX", "K", "DEF"];
+    expect(info.lineupSlots).toEqual([...startingSlots, ...Array(10).fill("BENCH")]);
     expect(info.scoringSettings.rec).toBe(0.5);
   });
 
@@ -61,7 +65,7 @@ describe("SleeperProvider", () => {
     const fetchImpl = fakeFetch({ [`/league/${leagueId}/rosters`]: rostersFixture });
     const provider = new SleeperProvider(fetchImpl);
 
-    const rosters = await provider.getRosters(leagueId, leagueFixture.roster_positions);
+    const rosters = await provider.getRosters(leagueId, LEAGUE_LINEUP_SLOTS);
 
     expect(rosters).toHaveLength(rostersFixture.length);
     const firstRoster = rosters[0]!;
@@ -70,7 +74,7 @@ describe("SleeperProvider", () => {
     expect(firstRoster.ownerExternalUserId).toBe(firstFixtureRoster.owner_id);
     expect(firstRoster.players).toHaveLength(firstFixtureRoster.players.length);
 
-    const startingSlotLabels = leagueFixture.roster_positions.filter((slot) => slot !== "BN");
+    const startingSlotLabels = LEAGUE_LINEUP_SLOTS.filter((slot) => slot !== "BENCH");
     const expectedSlotByPlayerId = new Map<string, string>();
     firstFixtureRoster.starters.forEach((playerId, index) => {
       if (playerId !== "0") expectedSlotByPlayerId.set(playerId, startingSlotLabels[index]!);
@@ -84,6 +88,33 @@ describe("SleeperProvider", () => {
       .filter((player) => player.rosterSlot !== null)
       .map((player) => player.canonicalPlayerId);
     expect(starterCanonicalIdsInOrder).toEqual([...expectedSlotByPlayerId.keys()]);
+  });
+
+  it("getRosters skips every reserve slot, not just the bench, when matching starters to slots", async () => {
+    const roster = { ...rostersFixture[0]!, players: ["11", "22"], starters: ["11", "22"] };
+    const provider = new SleeperProvider(fakeFetch({ [`/league/${leagueId}/rosters`]: [roster] }));
+
+    const rosters = await provider.getRosters(leagueId, ["QB", "IR", "TAXI", "MYSTERY_FLEX", "BENCH"]);
+
+    expect(rosters[0]!.players).toEqual([
+      { canonicalPlayerId: "11", rosterSlot: "QB" },
+      { canonicalPlayerId: "22", rosterSlot: "MYSTERY_FLEX" },
+    ]);
+  });
+
+  it("getRosters leaves a starter's slot unknown and logs it, rather than guessing FLEX, when there are more starters than slots", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const roster = { ...rostersFixture[0]!, players: ["11", "22"], starters: ["11", "22"] };
+    const provider = new SleeperProvider(fakeFetch({ [`/league/${leagueId}/rosters`]: [roster] }));
+
+    const rosters = await provider.getRosters(leagueId, ["QB", "BENCH"]);
+
+    expect(rosters[0]!.players).toEqual([
+      { canonicalPlayerId: "11", rosterSlot: "QB" },
+      { canonicalPlayerId: "22", rosterSlot: null },
+    ]);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 
   it("getRosters parses each team's win/loss/tie record and points for/against from Sleeper's settings", async () => {
@@ -103,7 +134,7 @@ describe("SleeperProvider", () => {
     const fetchImpl = fakeFetch({ [`/league/${leagueId}/rosters`]: [rosterWithRecord] });
     const provider = new SleeperProvider(fetchImpl);
 
-    const rosters = await provider.getRosters(leagueId, leagueFixture.roster_positions);
+    const rosters = await provider.getRosters(leagueId, LEAGUE_LINEUP_SLOTS);
 
     expect(rosters[0]!.record).toEqual({
       wins: 8,
@@ -120,7 +151,7 @@ describe("SleeperProvider", () => {
     const fetchImpl = fakeFetch({ [`/league/${leagueId}/rosters`]: [rosterWithoutRecord] });
     const provider = new SleeperProvider(fetchImpl);
 
-    const rosters = await provider.getRosters(leagueId, leagueFixture.roster_positions);
+    const rosters = await provider.getRosters(leagueId, LEAGUE_LINEUP_SLOTS);
 
     expect(rosters[0]!.record).toEqual({
       wins: 0,

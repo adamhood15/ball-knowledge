@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@/generated/prisma/client";
+import { countLineupSlots } from "@/lib/leagueSettings/countLineupSlots";
 import type { LeagueProvider } from "@/lib/providers/league/LeagueProvider";
-import { rosterPositionSlotsToRosterConstruction } from "@/lib/providers/league/sleeper/rosterConstruction";
 
 export async function syncSleeperLeague({
   leagueProvider,
@@ -19,11 +19,11 @@ export async function syncSleeperLeague({
 }): Promise<{ leagueId: string }> {
   const leagueInfo = await leagueProvider.getLeagueInfo(externalLeagueId);
   const [rosters, members] = await Promise.all([
-    leagueProvider.getRosters(externalLeagueId, leagueInfo.rosterPositionSlots),
+    leagueProvider.getRosters(externalLeagueId, leagueInfo.lineupSlots),
     leagueProvider.getLeagueMembers(externalLeagueId),
   ]);
 
-  const rosterConstruction = rosterPositionSlotsToRosterConstruction(leagueInfo.rosterPositionSlots);
+  const rosterConstruction = countLineupSlots(leagueInfo.lineupSlots);
   const memberByExternalUserId = new Map(members.map((member) => [member.externalUserId, member]));
 
   const league = await prisma.league.upsert({

@@ -1,3 +1,4 @@
+import { getLineupSlotDefinition } from "@/lib/leagueSettings/lineupSlotRegistry";
 import type {
   LeagueMode,
   LeagueProvider,
@@ -5,6 +6,7 @@ import type {
   LeagueProviderMember,
   LeagueProviderRoster,
 } from "@/lib/providers/league/LeagueProvider";
+import { translatePlatformLineupSlots } from "@/lib/providers/league/sleeper/lineupSlots";
 
 const SLEEPER_API_BASE_URL = "https://api.sleeper.app/v1";
 
@@ -72,7 +74,7 @@ export class SleeperProvider implements LeagueProvider {
       externalLeagueId: league.league_id,
       name: league.name,
       season: league.season,
-      rosterPositionSlots: league.roster_positions,
+      lineupSlots: translatePlatformLineupSlots(league.roster_positions),
       scoringSettings: league.scoring_settings,
       leagueMode: sleeperLeagueTypeToLeagueMode(league.settings.type),
     };
@@ -80,19 +82,23 @@ export class SleeperProvider implements LeagueProvider {
 
   async getRosters(
     externalLeagueId: string,
-    rosterPositionSlots: string[],
+    lineupSlots: string[],
   ): Promise<LeagueProviderRoster[]> {
     const rosters = await this.fetchJson<SleeperRosterResponse[]>(`/league/${externalLeagueId}/rosters`);
-    // Sleeper's per-roster `starters` array is positionally parallel to the league's non-bench
-    // roster_positions prefix: starters[i] fills the slot named at startingSlotLabels[i]. An
-    // unfilled slot is represented as the literal string "0".
-    const startingSlotLabels = rosterPositionSlots.filter((slot) => slot !== "BN");
+    // Sleeper's per-roster `starters` array is positionally parallel to the league's starting
+    // slots: starters[i] fills startingSlots[i]. An unfilled slot is the literal string "0".
+    const startingSlots = lineupSlots.filter((slotName) => getLineupSlotDefinition(slotName)?.kind !== "reserve");
 
     return rosters.map((roster) => {
-      const startingSlotByPlayerId = new Map<string, string>();
+      const startingSlotByPlayerId = new Map<string, string | null>();
       (roster.starters ?? []).forEach((playerId, slotIndex) => {
-        if (playerId !== "0") startingSlotByPlayerId.set(playerId, startingSlotLabels[slotIndex] ?? "FLEX");
+        if (playerId !== "0") startingSlotByPlayerId.set(playerId, startingSlots[slotIndex] ?? null);
       });
+      if ((roster.starters ?? []).length > startingSlots.length) {
+        console.warn(
+          `[SleeperProvider] Roster ${roster.roster_id} in league ${externalLeagueId} has more starters than the league has starting slots; the extra starters' slots are unknown.`,
+        );
+      }
 
       const startingPlayerIdsInSlotOrder = (roster.starters ?? []).filter((playerId) => playerId !== "0");
       const benchPlayerIds = (roster.players ?? []).filter((playerId) => !startingSlotByPlayerId.has(playerId));
@@ -103,7 +109,7 @@ export class SleeperProvider implements LeagueProvider {
         players: [
           ...startingPlayerIdsInSlotOrder.map((canonicalPlayerId) => ({
             canonicalPlayerId,
-            rosterSlot: startingSlotByPlayerId.get(canonicalPlayerId)!,
+            rosterSlot: startingSlotByPlayerId.get(canonicalPlayerId) ?? null,
           })),
           ...benchPlayerIds.map((canonicalPlayerId) => ({ canonicalPlayerId, rosterSlot: null })),
         ],
