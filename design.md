@@ -92,7 +92,8 @@ mixing jobs is the single most common way this system goes wrong (see
   player the league can only start in a flex slot, or `Unranked` below the last
   numbered rank) so tier never relies on
   hue alone, and uses the neutral static-box style while a league's rankings
-  are still being built. Don't reuse these colors for engagement states.
+  are still being built. Every badge is the same fixed size (`h-9 w-20`), wide
+  enough for the longest label, so they line up down a list. Don't reuse these colors for engagement states.
 
 - **Scroll bars** (`globals.css`) = pink thumb on the page background, in both
   modes. Never leave a scroll area with the browser's default gray bar; use

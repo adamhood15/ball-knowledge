@@ -49,10 +49,10 @@ function ProjectedValueBadge({
       role="img"
       aria-label={accessibleDescription}
       title={accessibleDescription}
-      className={`flex min-w-[3.25rem] flex-shrink-0 flex-col items-center rounded-none border px-1.5 py-0.5 tabular-nums leading-tight shadow-[2px_2px_0_0_var(--color-neutral-shadow)] ${badgeColorClasses}`}
+      className={`flex h-9 w-20 flex-shrink-0 flex-col items-center justify-center rounded-none border tabular-nums leading-tight shadow-[2px_2px_0_0_var(--color-neutral-shadow)] ${badgeColorClasses}`}
     >
       <span className="text-xs font-semibold">{projectedValue.toFixed(1)}</span>
-      {positionRankLabel ? <span className="text-[10px] font-medium">{positionRankLabel}</span> : null}
+      {positionRankLabel ? <span className="whitespace-nowrap text-[10px] font-medium">{positionRankLabel}</span> : null}
     </span>
   );
 }

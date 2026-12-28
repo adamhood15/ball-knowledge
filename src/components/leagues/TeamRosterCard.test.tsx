@@ -281,6 +281,34 @@ describe("TeamRosterCard", () => {
     expect(valueBadge.className).toContain("bg-red");
   });
 
+  it("gives every value badge the same fixed size, whatever its label", () => {
+    const valued = { projectedValue: 60, projectedPointsPerWeek: 20 };
+    render(
+      <TeamRosterCard
+        players={[
+          player({ ...valued, canonicalPlayerId: "1", position: "QB", positionRank: 2, positionTier: "elite" }),
+          player({
+            ...valued,
+            canonicalPlayerId: "2",
+            position: "LB",
+            positionRank: 10,
+            positionTier: "elite",
+            positionRankGroup: "IDP_FLEX",
+          }),
+          player({ ...valued, canonicalPlayerId: "3", position: "WR", positionRank: null, positionTier: "low" }),
+          player({ ...valued, canonicalPlayerId: "4", position: "WR" }),
+        ]}
+      />,
+    );
+
+    const valueBadges = screen.getAllByTestId("player-value-score");
+    expect(valueBadges).toHaveLength(4);
+    for (const valueBadge of valueBadges) {
+      expect(valueBadge).toHaveClass("w-20", "h-9");
+      expect(valueBadge.className).not.toContain("min-w-");
+    }
+  });
+
   it("shows the value in a neutral, uncolored badge while the league's rankings are still being built", () => {
     render(
       <TeamRosterCard
