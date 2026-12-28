@@ -71,6 +71,10 @@ describe("checkLeagueLineups (Prisma integration)", () => {
       { canonicalPlayerId: unrefreshedPlayerId, rosterSlot: "RB" },
       { canonicalPlayerId: `${testRunId}-not-stored`, rosterSlot: "WR" },
       { canonicalPlayerId: quarterbackId, rosterSlot: null },
+      // Not starters, so not counted even though their positions aren't known either.
+      { canonicalPlayerId: `${testRunId}-benched`, rosterSlot: "BENCH" },
+      { canonicalPlayerId: `${testRunId}-injured`, rosterSlot: "IR" },
+      { canonicalPlayerId: `${testRunId}-taxi`, rosterSlot: "TAXI" },
     ]);
 
     await checkLeagueLineups({ prisma, leagueId });

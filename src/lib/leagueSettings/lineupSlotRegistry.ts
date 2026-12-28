@@ -76,6 +76,12 @@ export function getLineupSlotDefinition(slotName: string): LineupSlotDefinition 
   return LINEUP_SLOT_BY_NAME.get(slotName) ?? null;
 }
 
+/** Whether a player in this slot is starting. False for a slot the registry doesn't know. */
+export function isStartingSlot(slotName: string): boolean {
+  const lineupSlot = getLineupSlotDefinition(slotName);
+  return lineupSlot !== null && lineupSlot.kind !== "reserve";
+}
+
 /** The slot's display name; an unknown slot shows under its raw name so it's never hidden. */
 export function lineupSlotLabel(slotName: string): string {
   return getLineupSlotDefinition(slotName)?.label ?? slotName;

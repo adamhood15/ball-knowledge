@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import { findIneligibleStarters } from "@/lib/leagueSettings/findIneligibleStarters";
+import { isStartingSlot } from "@/lib/leagueSettings/lineupSlotRegistry";
 import { getLatestLeagueRosters } from "@/lib/leagueSync/getLatestLeagueRosters";
 
 /**
@@ -17,7 +18,7 @@ export async function checkLeagueLineups({
   const teamRosters = await getLatestLeagueRosters({ prisma, leagueId });
   const starters = teamRosters.flatMap((teamRoster) =>
     teamRoster.players
-      .filter((rosterPlayer) => rosterPlayer.rosterSlot !== null)
+      .filter((rosterPlayer) => rosterPlayer.rosterSlot !== null && isStartingSlot(rosterPlayer.rosterSlot))
       .map((rosterPlayer) => ({ ...rosterPlayer, externalTeamId: teamRoster.externalTeamId })),
   );
 

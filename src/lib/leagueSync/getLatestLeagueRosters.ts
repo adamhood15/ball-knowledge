@@ -1,9 +1,5 @@
 import type { PrismaClient } from "@/generated/prisma/client";
-
-export interface RosterSnapshotPlayer {
-  canonicalPlayerId: string;
-  rosterSlot: string | null;
-}
+import { readRosterSnapshotPlayers, type RosterSnapshotPlayer } from "@/lib/leagueSync/rosterSnapshot";
 
 export interface LatestTeamRoster {
   externalTeamId: string | null;
@@ -31,6 +27,6 @@ export async function getLatestLeagueRosters({
 
   return latestRosterPerTeam.map((roster) => ({
     externalTeamId: roster.team?.externalTeamId ?? null,
-    players: (roster.players as unknown as RosterSnapshotPlayer[] | null) ?? [],
+    players: readRosterSnapshotPlayers(roster.players),
   }));
 }

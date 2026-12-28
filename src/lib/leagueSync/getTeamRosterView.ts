@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@/generated/prisma/client";
-import type { RosterSnapshotPlayer } from "@/lib/leagueSync/getLatestLeagueRosters";
+import { readRosterSnapshotPlayers } from "@/lib/leagueSync/rosterSnapshot";
 import { ensurePlayersResolvable } from "@/lib/providers/league/sleeper/refreshPlayerCrosswalk";
 import type { TeamRosterPlayer } from "@/components/leagues/TeamRosterCard";
 
@@ -26,7 +26,7 @@ export async function getTeamRosterView({
   if (!team) return null;
 
   const roster = await prisma.roster.findFirst({ where: { teamId }, orderBy: { snapshotAt: "desc" } });
-  const rosterPlayers = (roster?.players as unknown as RosterSnapshotPlayer[] | undefined) ?? [];
+  const rosterPlayers = roster ? readRosterSnapshotPlayers(roster.players) : [];
   const canonicalPlayerIds = rosterPlayers.map((rosterPlayer) => rosterPlayer.canonicalPlayerId);
 
   await ensurePlayersResolvable({ prisma, canonicalPlayerIds, fetchImpl });
