@@ -108,7 +108,10 @@ ESPN_CREDENTIAL_ENCRYPTION_KEY     # application-level encryption for SWID/espn_
 
 ## 7. Git and PR conventions
 
-- Branch per phase (or per sub-feature within a large phase): `phase-3-scoring-adjustment`, not generic branch names.
+- **Small PRs: one discrete feature or fix per branch and per PR, pushed as soon as it's done.** Every feature checkpoint (section 1) is also a PR checkpoint: when a feature is tested and green, push its branch and open the PR right away, before starting anything else. Never accumulate several features on one branch to push later. As a rough guide, keep a PR's non-test changes to a few hundred lines; if one feature is bigger than that, split it into smaller PRs that each leave the app working (e.g. a data-layer PR, then the UI that uses it). Docs-only changes (roadmap, design notes) go in their own PR, or with the feature they describe, never bundled with unrelated work.
+  - **Why:** PR #10 (Phase 3 revisions) collected 12 commits across valuation fixes, a roster redesign, IDP support and roadmap updates, which made it too big to review properly.
+  - If the next feature depends on a PR that isn't merged yet, branch it from that PR's branch and mention the dependency in the new PR's description; GitHub retargets it to `main` once the first one merges.
+- Branch per feature, named for what it does: `phase-3-scoring-adjustment`, `position-slot-registry` — not generic names like `fixes` or `updates`.
 - Commit messages describe what changed and why in plain terms, not implementation narration — `Add bye-week-aware usable games remaining calculation`, not `Update valuation.ts`.
 - Each phase's PR description should explicitly check off that phase's Definition of done from `roadmap.md`, so review is against a concrete checklist, not a vibe check.
 - Do not modify `roadmap.md` scope unilaterally — if implementation reveals the roadmap needs to change, flag it and confirm with the human before proceeding on a changed scope.
