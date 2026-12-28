@@ -11,6 +11,10 @@ import { injuryStatusBadgeClasses } from "@/lib/injuries/injuryStatusBadgeStyle"
 import { lineupSlotLabel } from "@/lib/leagueSettings/lineupSlotRegistry";
 import { playerImageUrl } from "@/lib/providers/league/sleeper/playerImageUrl";
 
+/** Shared with the Players page headings, so they line up with the columns. */
+export const PLAYER_RANK_COLUMN_WIDTH = "w-10";
+export const PLAYER_VALUE_COLUMN_WIDTH = "w-12";
+
 /**
  * The list the player was ranked in (e.g. "IDP flex" for a flex-only defender) and his rank there.
  * The rank is null for a player below every numbered rank, who is called unranked rather than given
@@ -31,17 +35,17 @@ function getPlayerRanking({
  * The first column of a card. Always takes up its space, so photos line up even when a player has
  * no rank. Hidden from screen readers because the value badge's description includes the rank.
  */
-function PlayerRank({ player }: { player: TeamRosterPlayer }) {
+function PlayerRank({ player, showRankingGroup }: { player: TeamRosterPlayer; showRankingGroup: boolean }) {
   const ranking = getPlayerRanking(player);
   return (
     <span
       data-testid="player-rank"
       aria-hidden="true"
-      className="flex w-10 flex-shrink-0 flex-col items-center text-center text-[10px] leading-tight text-muted-text tabular-nums"
+      className={`flex ${PLAYER_RANK_COLUMN_WIDTH} flex-shrink-0 flex-col items-center text-center text-[10px] leading-tight text-muted-text tabular-nums`}
     >
       {ranking?.rank != null ? (
         <>
-          <span>{ranking.groupName}</span>{" "}
+          {showRankingGroup ? <span>{ranking.groupName} </span> : null}
           <span className="text-sm font-semibold text-body-text">#{ranking.rank}</span>
         </>
       ) : null}
@@ -78,7 +82,7 @@ function ProjectedValueBadge({
       role="img"
       aria-label={accessibleDescription}
       title={accessibleDescription}
-      className={`flex h-8 w-12 flex-shrink-0 items-center justify-center rounded-none border text-sm font-semibold tabular-nums shadow-[2px_2px_0_0_var(--color-neutral-shadow)] ${badgeColorClasses}`}
+      className={`flex h-8 ${PLAYER_VALUE_COLUMN_WIDTH} flex-shrink-0 items-center justify-center rounded-none border text-sm font-semibold tabular-nums shadow-[2px_2px_0_0_var(--color-neutral-shadow)] ${badgeColorClasses}`}
     >
       {projectedValue.toFixed(1)}
     </span>
@@ -89,10 +93,13 @@ function ProjectedValueBadge({
 export function PlayerCard({
   player,
   availability,
+  showRankingGroup = true,
 }: {
   player: TeamRosterPlayer;
   /** Who has him in this league, or that he's available. Left out on a team's own roster. */
   availability?: string;
+  /** Off when a heading above the list already names what everyone in it is ranked at. */
+  showRankingGroup?: boolean;
 }) {
   const displayName = player.name ?? `Unknown player (${player.canonicalPlayerId})`;
   const positionColors = getPositionColorClasses(player.position);
@@ -110,7 +117,7 @@ export function PlayerCard({
       data-testid="roster-player-row"
       className={`flex items-center gap-2 rounded-none border-2 px-2 py-1.5 shadow-[2px_2px_0_0_var(--color-neutral-shadow)] ${positionColors.background} ${positionColors.border}`}
     >
-      <PlayerRank player={player} />
+      <PlayerRank player={player} showRankingGroup={showRankingGroup} />
       <PlayerHeadshot src={playerImageUrl(player)} className="h-10! w-10!" />
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 items-center gap-1.5">

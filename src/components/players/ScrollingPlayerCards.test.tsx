@@ -56,6 +56,20 @@ describe("ScrollingPlayerCards", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
+  it("leaves the position out of each rank when the heading already says it, but not on the All tab", () => {
+    const rankedPlayer = { ...listedPlayer("1"), positionRank: 4 };
+    const { unmount } = render(
+      <ScrollingPlayerCards leagueId="league-1" tabName="RB" initialPlayers={[rankedPlayer]} initialNextOffset={null} />,
+    );
+    expect(screen.getByTestId("player-rank")).toHaveTextContent(/^#4$/);
+    unmount();
+
+    render(
+      <ScrollingPlayerCards leagueId="league-1" tabName="ALL" initialPlayers={[rankedPlayer]} initialNextOffset={null} />,
+    );
+    expect(screen.getByTestId("player-rank")).toHaveTextContent(/^RB ?#4$/);
+  });
+
   it("adds the next players as the end of the list gets close, until there are no more", async () => {
     respondWith([listedPlayer("2")], 2);
     respondWith([listedPlayer("3")], null);
@@ -80,6 +94,18 @@ describe("ScrollingPlayerCards", () => {
     act(() => reportNearEndOfList());
 
     expect(await screen.findByText(/availability unknown/i)).toBeInTheDocument();
+  });
+
+  it("doesn't ask for a loaded batch again when a late report arrives from before it loaded", async () => {
+    respondWith([listedPlayer("2")], 2);
+    renderCards();
+    const lateReport = reportNearEndOfList;
+    act(() => lateReport());
+    await waitFor(() => expect(shownNames()).toEqual(["Player 1", "Player 2"]));
+
+    act(() => lateReport());
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("asks for each batch once, however often the browser reports the end is close", async () => {

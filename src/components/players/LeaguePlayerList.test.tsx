@@ -69,8 +69,26 @@ describe("LeaguePlayerList", () => {
     expect(rosteredCard).toHaveTextContent("Player 1");
     expect(rosteredCard).toHaveTextContent("SF · Bye 9 · Alice's Aces");
     expect(within(rosteredCard!).getByTestId("player-value-score")).toHaveTextContent("40.5");
-    expect(within(rosteredCard!).getByTestId("player-rank")).toHaveTextContent(/^Flex ?#4$/);
+    expect(within(rosteredCard!).getByTestId("player-rank")).toHaveTextContent(/^#4$/);
     expect(availableCard).toHaveTextContent("SF · Bye 9 · Available");
+  });
+
+  it("keeps the tabs and column headings together in view while the cards scroll under them", () => {
+    renderList();
+
+    const stickyControls = screen.getByTestId("player-list-controls");
+    expect(stickyControls).toHaveClass("sticky", "top-(--app-header-height)");
+    expect(within(stickyControls).getByRole("navigation", { name: /positions/i })).toBeInTheDocument();
+    expect(within(stickyControls).getAllByTestId("player-column-headings")[0]).toHaveTextContent("Flex rank");
+    expect(within(stickyControls).queryByTestId("roster-player-row")).not.toBeInTheDocument();
+    expect(within(stickyControls).queryByText(/rosters last synced/i)).not.toBeInTheDocument();
+  });
+
+  it("shows no column headings when there are no cards under them", () => {
+    renderList({ status: "rankings-not-ready", players: [] });
+
+    expect(screen.getByRole("navigation", { name: /positions/i })).toBeInTheDocument();
+    expect(screen.queryByTestId("player-column-headings")).not.toBeInTheDocument();
   });
 
   it("says how old the roster information is, since it only changes when the league is synced", () => {
