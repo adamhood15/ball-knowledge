@@ -1,3 +1,4 @@
+import { BELOW_APP_HEADER } from "@/components/layout/appHeaderHeight";
 import { PROJECTIONS_UNAVAILABLE_MESSAGE } from "@/components/leagues/TeamRosterCard";
 import { PlayerColumnHeadings } from "@/components/players/PlayerColumnHeadings";
 import { PlayerListTabNav } from "@/components/players/PlayerListTabNav";
@@ -41,7 +42,7 @@ export function LeaguePlayerList({
           shadows don't show beside it as they pass underneath. */}
       <div
         data-testid="player-list-controls"
-        className="sticky top-(--app-header-height) z-[5] -mx-1 flex flex-col gap-2 border-b-2 border-card-border/40 bg-background px-1 pt-2"
+        className={`sticky ${BELOW_APP_HEADER} z-[5] -mx-1 flex flex-col gap-2 border-b-2 border-card-border/40 bg-background px-1 pt-2`}
       >
         <PlayerListTabNav
           tabs={tabs.map((tab) => ({ ...tab, href: playerListHref(leagueId, tab.name) }))}

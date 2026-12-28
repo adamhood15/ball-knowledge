@@ -10,6 +10,7 @@ import { LeagueIcon } from "@/components/icons/LeagueIcon";
 import { PlayersIcon } from "@/components/icons/PlayersIcon";
 import { SettingsIcon } from "@/components/icons/SettingsIcon";
 import { LeagueModeBadge } from "@/components/leagues/LeagueModeBadge";
+import { APP_HEADER_HEIGHT } from "@/components/layout/appHeaderHeight";
 import { useSyncedLeagues } from "@/lib/leagues/useSyncedLeagues";
 
 const navLinkClassName = "flex items-center gap-2 whitespace-nowrap text-sm text-body-text hover:text-secondary-accent";
@@ -26,7 +27,7 @@ export function AppHeaderBar() {
     <header
       // A set height on league pages, so sticky headings there can sit exactly below it.
       className={`sticky top-0 z-10 flex items-stretch justify-between border-b border-card-border/40 bg-background px-4 ${
-        currentLeague ? "h-(--app-header-height)" : ""
+        currentLeague ? APP_HEADER_HEIGHT : ""
       }`}
     >
       <button

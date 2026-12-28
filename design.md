@@ -96,7 +96,7 @@ mixing jobs is the single most common way this system goes wrong (see
   fixed sizes (a long rank label wraps), so they line up down a list. Don't reuse these colors for engagement states.
 
 - **Sticky tabs and column headings** (`LeaguePlayerList.tsx`) pin together below the
-  app header at `top-(--app-header-height)`. On a position tab the heading names the rank
+  app header at `BELOW_APP_HEADER` (`appHeaderHeight.ts`). On a position tab the heading names the rank
   ("TE rank") and the rows show only `#1`; on the All tab each row names its own.
 - **Dismissible pop-ups** (`RosterSyncNotice.tsx`, `useDismissibleNotice`) float above
   the bottom nav with a pink border and an × button, and don't block the page. If
