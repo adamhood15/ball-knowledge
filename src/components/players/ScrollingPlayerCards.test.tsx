@@ -96,6 +96,18 @@ describe("ScrollingPlayerCards", () => {
     expect(await screen.findByText(/availability unknown/i)).toBeInTheDocument();
   });
 
+  it("doesn't ask for a loaded batch again when a late report arrives from before it loaded", async () => {
+    respondWith([listedPlayer("2")], 2);
+    renderCards();
+    const lateReport = reportNearEndOfList;
+    act(() => lateReport());
+    await waitFor(() => expect(shownNames()).toEqual(["Player 1", "Player 2"]));
+
+    act(() => lateReport());
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("asks for each batch once, however often the browser reports the end is close", async () => {
     respondWith([listedPlayer("2")], null);
     renderCards();

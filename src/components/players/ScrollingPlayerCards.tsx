@@ -31,10 +31,12 @@ export function ScrollingPlayerCards({
   const [nextOffset, setNextOffset] = useState(initialNextOffset);
   const [hasFailed, setHasFailed] = useState(false);
   const isLoadingRef = useRef(false);
+  // The browser can report the end is close just after a batch loads, before the page has redrawn.
+  const lastLoadedOffsetRef = useRef<number | null>(null);
   const endOfListRef = useRef<HTMLDivElement>(null);
 
   const loadMorePlayers = useCallback(async () => {
-    if (nextOffset === null || isLoadingRef.current) return;
+    if (nextOffset === null || isLoadingRef.current || nextOffset === lastLoadedOffsetRef.current) return;
     isLoadingRef.current = true;
     setHasFailed(false);
     try {
@@ -42,6 +44,7 @@ export function ScrollingPlayerCards({
       const response = await fetch(`/api/leagues/${leagueId}/players?${searchParams}`);
       if (!response.ok) throw new Error(`Loading more players failed with status ${response.status}`);
       const nextBatch = (await response.json()) as { players: ListedPlayer[]; nextOffset: number | null };
+      lastLoadedOffsetRef.current = nextOffset;
       setPlayers((shownPlayers) => appendNewPlayers(shownPlayers, nextBatch.players));
       setNextOffset(nextBatch.nextOffset);
     } catch (error) {
