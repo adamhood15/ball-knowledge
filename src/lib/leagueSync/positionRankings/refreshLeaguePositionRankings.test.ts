@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { ProjectionsProvider, WeeklyPlayerProjection } from "@/lib/projections/ProjectionsProvider";
 import type { LeaguePositionRankingsCache } from "@/lib/leagueSync/positionRankings/leaguePositionRankingsCache";
+import type { LeaguePlayerOrderCache } from "@/lib/leagueSync/positionRankings/leaguePlayerOrderCache";
 import { refreshLeaguePositionRankings } from "@/lib/leagueSync/positionRankings/refreshLeaguePositionRankings";
 
 function quarterbackProjection(externalPlayerId: string, week: number, receptions: number): WeeklyPlayerProjection {
@@ -37,6 +38,10 @@ function fakeCache(overrides: Partial<LeaguePositionRankingsCache> = {}): League
   };
 }
 
+function fakePlayerOrderCache(): LeaguePlayerOrderCache {
+  return { getPage: vi.fn(async () => ({ playerIds: [], totalCount: 0 })), set: vi.fn(async () => undefined) };
+}
+
 function fakePrisma(): Pick<PrismaClient, "league"> {
   return {
     league: {
@@ -60,6 +65,7 @@ describe("refreshLeaguePositionRankings", () => {
       prisma: fakePrisma(),
       projectionsProvider: fakeProjectionsProvider(),
       cache,
+      playerOrderCache: fakePlayerOrderCache(),
       byeWeekForNflTeam: () => null,
       nowUnixSeconds: () => 1_000,
     });
@@ -80,6 +86,31 @@ describe("refreshLeaguePositionRankings", () => {
     });
   });
 
+  it("stores the full player order before the rankings, so a page that finds rankings always finds the order", async () => {
+    const cache = fakeCache();
+    const playerOrderCache = fakePlayerOrderCache();
+
+    await refreshLeaguePositionRankings({
+      leagueId: "league-1",
+      season: "2026",
+      currentWeek: 17,
+      prisma: fakePrisma(),
+      projectionsProvider: fakeProjectionsProvider(),
+      cache,
+      playerOrderCache,
+      byeWeekForNflTeam: () => null,
+      nowUnixSeconds: () => 1_000,
+    });
+
+    expect(playerOrderCache.set).toHaveBeenCalledWith("league-1", "2026", 17, {
+      ALL: ["qb-b", "qb-a"],
+      QB: ["qb-b", "qb-a"],
+    });
+    expect(vi.mocked(playerOrderCache.set).mock.invocationCallOrder[0]!).toBeLessThan(
+      vi.mocked(cache.set).mock.invocationCallOrder[0]!,
+    );
+  });
+
   it("fetches only the weeks still remaining in the season, once each", async () => {
     const projectionsProvider = fakeProjectionsProvider();
 
@@ -90,6 +121,7 @@ describe("refreshLeaguePositionRankings", () => {
       prisma: fakePrisma(),
       projectionsProvider,
       cache: fakeCache(),
+      playerOrderCache: fakePlayerOrderCache(),
       byeWeekForNflTeam: () => null,
       nowUnixSeconds: () => 1_000,
     });
@@ -109,6 +141,7 @@ describe("refreshLeaguePositionRankings", () => {
       prisma: fakePrisma(),
       projectionsProvider,
       cache,
+      playerOrderCache: fakePlayerOrderCache(),
       byeWeekForNflTeam: () => null,
       nowUnixSeconds: () => 1_000,
     });
@@ -133,6 +166,7 @@ describe("refreshLeaguePositionRankings", () => {
         prisma: fakePrisma(),
         projectionsProvider: failingProvider,
         cache: fakeCache(),
+      playerOrderCache: fakePlayerOrderCache(),
         byeWeekForNflTeam: () => null,
         nowUnixSeconds: () => 1_000,
       }),

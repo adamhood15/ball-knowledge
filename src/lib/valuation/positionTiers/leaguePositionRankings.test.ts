@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WeeklyPlayerProjection } from "@/lib/projections/ProjectionsProvider";
 import {
+  ALL_PLAYERS_LIST,
   buildLeaguePositionRankings,
   placePlayerInPositionRankings,
   type LeaguePositionRankings,
@@ -14,7 +15,7 @@ function projectionWorth(
   position: string,
   week: number,
   projectedPoints: number,
-  { nflTeam = "KC", eligiblePositions = [position] }: { nflTeam?: string; eligiblePositions?: string[] } = {},
+  { nflTeam = "KC", eligiblePositions = [position] }: { nflTeam?: string | null; eligiblePositions?: string[] } = {},
 ): WeeklyPlayerProjection {
   return {
     externalPlayerId,
@@ -173,6 +174,34 @@ describe("buildLeaguePositionRankings", () => {
       expect(rankedPlayerIds(rankings, "DL")).toEqual(["dl-lb", "dl-1"]);
       expect(rankedPlayerIds(rankings, "LB")).toEqual(["lb-1", "dl-lb", "lb-2"]);
       expect(rankedPlayerIds(rankings, "IDP_FLEX")).toEqual(["lb-1", "dl-lb", "db-1", "lb-2", "dl-1"]);
+    });
+
+    it("also orders every player for each list, past the ranked ones, and all lists combined", () => {
+      const thirtyQuarterbacks = Array.from({ length: 30 }, (_, index) => projectionWorth(`qb-${index + 1}`, "QB", 16, 60 - index));
+      const { rankingListBySlot, playerIdsByList } = rankOneWeek(
+        [...thirtyQuarterbacks, projectionWorth("rb-1", "RB", 16, 45.5), projectionWorth("k-1", "K", 16, 9)],
+        { QB: 1, RB: 1 },
+      );
+
+      expect(rankingListBySlot.QB!.rankedPlayers).toHaveLength(5);
+      expect(playerIdsByList.QB).toHaveLength(30);
+      expect(playerIdsByList.QB!.at(-1)).toBe("qb-30");
+      // The league has no kicker slot, so k-1 is in no list.
+      expect(playerIdsByList[ALL_PLAYERS_LIST]).toHaveLength(31);
+      expect(playerIdsByList[ALL_PLAYERS_LIST]!.indexOf("rb-1")).toBe(15);
+    });
+
+    it("keeps an injured player on a team who projects 0, but leaves out a teamless player who does", () => {
+      const { playerIdsByList } = rankOneWeek(
+        [
+          projectionWorth("starter", "QB", 16, 20),
+          projectionWorth("injured", "QB", 16, 0),
+          projectionWorth("retired", "QB", 16, 0, { nflTeam: null }),
+        ],
+        { QB: 1 },
+      );
+
+      expect(playerIdsByList.QB).toEqual(["starter", "injured"]);
     });
 
     it("makes no list for a slot it doesn't know, or for bench and reserve slots", () => {

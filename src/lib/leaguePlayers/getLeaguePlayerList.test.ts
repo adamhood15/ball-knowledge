@@ -4,6 +4,7 @@ import type { LeaguePositionRankings } from "@/lib/valuation/positionTiers/leagu
 const getRosterProjectedValuesMock = vi.hoisted(() => vi.fn());
 const getCurrentNflWeekMock = vi.hoisted(() => vi.fn());
 const readRankingsMock = vi.hoisted(() => vi.fn<() => Promise<LeaguePositionRankings | null>>());
+const getOrderPageMock = vi.hoisted(() => vi.fn());
 const ensurePlayersResolvableMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/valuation/getRosterProjectedValues", () => ({ getRosterProjectedValues: getRosterProjectedValuesMock }));
@@ -15,11 +16,14 @@ vi.mock("@/lib/projections/CachedPlayerProjectionsLookup", () => ({ createSleepe
 vi.mock("@/lib/leagueSync/positionRankings/readLeaguePositionRankingsForPage", () => ({
   readLeaguePositionRankingsForPage: readRankingsMock,
 }));
+vi.mock("@/lib/leagueSync/positionRankings/leaguePlayerOrderCache", () => ({
+  createUpstashLeaguePlayerOrderCache: () => ({ getPage: getOrderPageMock }),
+}));
 vi.mock("@/lib/providers/league/sleeper/refreshPlayerCrosswalk", () => ({
   ensurePlayersResolvable: ensurePlayersResolvableMock,
 }));
 
-const { getLeaguePlayerList, PLAYERS_PER_PAGE } = await import("@/lib/leaguePlayers/getLeaguePlayerList");
+const { getLeaguePlayerList, PLAYERS_PER_BATCH } = await import("@/lib/leaguePlayers/getLeaguePlayerList");
 
 const SYNCED_AT = new Date("2026-12-28T10:00:00Z");
 const ROSTER_CONSTRUCTION = { LB: 1, IDP_FLEX: 1, BENCH: 5 };
@@ -34,6 +38,17 @@ const RANKINGS: LeaguePositionRankings = {
     LB: { leagueStarterCount: 20, rankedPlayers: RANKED_LINEBACKERS },
     IDP_FLEX: { leagueStarterCount: 40, rankedPlayers: [{ playerId: "db-1", projectedPointsPerWeek: 90 }, ...RANKED_LINEBACKERS] },
   },
+};
+
+// Everyone in each list, going 20 linebackers deeper than the ranked ones.
+const LINEBACKER_ORDER = [
+  ...RANKED_LINEBACKERS.map((rankedPlayer) => rankedPlayer.playerId),
+  ...Array.from({ length: 20 }, (_, index) => `lb-${index + 61}`),
+];
+const ORDER_BY_LIST: Record<string, string[]> = {
+  LB: LINEBACKER_ORDER,
+  IDP_FLEX: ["db-1", ...LINEBACKER_ORDER],
+  ALL: ["db-1", ...LINEBACKER_ORDER],
 };
 
 function storedPlayer(canonicalId: string) {
@@ -63,8 +78,8 @@ const prisma = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 } as any;
 
-function loadList(tabName?: string, pageNumber = 1) {
-  return getLeaguePlayerList({ prisma, leagueId: "league-1", requestedTabName: tabName, requestedPageNumber: pageNumber });
+function loadList(tabName?: string, offset = 0) {
+  return getLeaguePlayerList({ prisma, leagueId: "league-1", requestedTabName: tabName, offset });
 }
 
 describe("getLeaguePlayerList", () => {
@@ -72,20 +87,26 @@ describe("getLeaguePlayerList", () => {
     vi.clearAllMocks();
     getCurrentNflWeekMock.mockResolvedValue(16);
     readRankingsMock.mockResolvedValue(RANKINGS);
+    getOrderPageMock.mockImplementation(
+      async (_leagueId: string, _season: string, _week: number, listName: string, offset: number, limit: number) => ({
+        playerIds: (ORDER_BY_LIST[listName] ?? []).slice(offset, offset + limit),
+        totalCount: (ORDER_BY_LIST[listName] ?? []).length,
+      }),
+    );
     getRosterProjectedValuesMock.mockImplementation(
       async ({ players }: { players: { canonicalPlayerId: string }[] }) =>
         new Map(players.map(({ canonicalPlayerId }) => [canonicalPlayerId, { projectedValue: 30, projectedPointsPerWeek: 10 }])),
     );
   });
 
-  it("returns one page of the tab's players in ranking order, valued for only that page", async () => {
+  it("returns the first batch of the tab's players in ranking order, valued for only that batch", async () => {
     const playerList = await loadList("LB");
 
     expect(playerList.selectedTab.name).toBe("LB");
-    expect(playerList.players).toHaveLength(PLAYERS_PER_PAGE);
+    expect(playerList.players).toHaveLength(PLAYERS_PER_BATCH);
     expect(playerList.players.slice(0, 3).map((player) => player.canonicalPlayerId)).toEqual(["lb-1", "dl-lb", "lb-3"]);
-    expect(playerList).toMatchObject({ status: "ready", pageNumber: 1, pageCount: 2 });
-    expect(getRosterProjectedValuesMock.mock.calls[0]![0].players).toHaveLength(PLAYERS_PER_PAGE);
+    expect(playerList).toMatchObject({ status: "ready", nextOffset: PLAYERS_PER_BATCH });
+    expect(getRosterProjectedValuesMock.mock.calls[0]![0].players).toHaveLength(PLAYERS_PER_BATCH);
   });
 
   it("ranks players within the open tab, so a DL/LB player shows his LB rank on the LB tab", async () => {
@@ -109,11 +130,27 @@ describe("getLeaguePlayerList", () => {
     expect(rostersSyncedAt).toEqual(SYNCED_AT);
   });
 
-  it("keeps a page number that's out of range within the pages that exist", async () => {
-    expect(await loadList("LB", 99)).toMatchObject({ pageNumber: 2 });
-    expect((await loadList("LB", 2)).players).toHaveLength(10);
-    expect(await loadList("LB", -1)).toMatchObject({ pageNumber: 1 });
-    expect(await loadList("LB", Number.NaN)).toMatchObject({ pageNumber: 1 });
+  it("continues from an offset, and says when there is nobody left to load", async () => {
+    const lastBatch = await loadList("LB", PLAYERS_PER_BATCH);
+
+    expect(lastBatch.players[0]!.canonicalPlayerId).toBe("lb-51");
+    expect(lastBatch.players).toHaveLength(30);
+    expect(lastBatch.nextOffset).toBeNull();
+  });
+
+  it("lists players past the ranked ones, in the bottom tier with no rank number", async () => {
+    getRosterProjectedValuesMock.mockResolvedValue(new Map([["lb-80", { projectedValue: 3, projectedPointsPerWeek: 1 }]]));
+
+    const { players } = await loadList("LB", PLAYERS_PER_BATCH);
+
+    expect(players.at(-1)).toMatchObject({ canonicalPlayerId: "lb-80", positionRank: null, positionTier: "low" });
+  });
+
+  it("doesn't pass off a missing player order as a league with no players", async () => {
+    vi.spyOn(console, "warn").mockImplementationOnce(() => {});
+    getOrderPageMock.mockResolvedValue({ playerIds: [], totalCount: 0 });
+
+    expect(await loadList("LB")).toMatchObject({ status: "rankings-not-ready", players: [] });
   });
 
   it("knows who is available when every team has a synced roster", async () => {
