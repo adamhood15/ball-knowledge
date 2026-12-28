@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { teamDisplayName } from "@/lib/leagueSync/teamDisplayName";
 import { LeagueStandingsList } from "@/components/leagues/LeagueStandingsList";
 
 export default async function LeagueTeamsPage({ params }: { params: Promise<{ leagueId: string }> }) {
@@ -14,7 +15,7 @@ export default async function LeagueTeamsPage({ params }: { params: Promise<{ le
         leagueId={leagueId}
         teams={teams.map((team) => ({
           teamId: team.id,
-          teamName: team.platformTeamName ?? team.platformDisplayName ?? `Team ${team.externalTeamId}`,
+          teamName: teamDisplayName(team),
           avatarUrl: team.platformAvatarUrl,
           wins: team.wins,
           losses: team.losses,

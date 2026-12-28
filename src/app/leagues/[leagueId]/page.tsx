@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { teamDisplayName } from "@/lib/leagueSync/teamDisplayName";
 import { attachProjectedValuesToRoster } from "@/lib/leagueSync/attachProjectedValuesToRoster";
 import { getTeamRosterView } from "@/lib/leagueSync/getTeamRosterView";
 import { TeamRosterCard } from "@/components/leagues/TeamRosterCard";
@@ -29,7 +30,7 @@ export default async function MyTeamPage({ params }: { params: Promise<{ leagueI
           leagueId={leagueId}
           teams={teams.map((team) => ({
             teamId: team.id,
-            teamName: team.platformTeamName ?? team.platformDisplayName ?? `Team ${team.externalTeamId}`,
+            teamName: teamDisplayName(team),
             avatarUrl: team.platformAvatarUrl,
           }))}
           claimTeamAction={claimTeamAction}

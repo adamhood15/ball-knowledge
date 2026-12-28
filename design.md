@@ -93,6 +93,9 @@ mixing jobs is the single most common way this system goes wrong (see
   hue alone, and uses the neutral static-box style while a league's rankings
   are still being built. Don't reuse these colors for engagement states.
 
+- **Scroll bars** (`globals.css`) = pink thumb on the page background, in both
+  modes. Never leave a scroll area with the browser's default gray bar; use
+  `[scrollbar-width:thin]` for small ones like the Players tab row.
 ## Shape & shadow system ("Structural Depth")
 
 Every bordered surface in the app follows the same three rules:

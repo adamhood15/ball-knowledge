@@ -193,24 +193,35 @@ function chooseRankingSlot(
   );
 }
 
-/**
- * Where a player lands among the league's rankings. A player who appears in
- * the ranking gets their own entry's rank: the roster's values and the ranking are cached
- * separately and can be hours apart, so re-comparing by value could place a player against a
- * slightly different version of themselves. Anyone not in the ranking is placed by value.
- */
+/** Where a player lands in the one list that fits him best (see chooseRankingSlot). */
 export function placePlayerInPositionRankings(
   {
-    playerId,
-    projectedPointsPerWeek,
     position,
     eligiblePositions,
+    ...player
   }: { playerId: string; projectedPointsPerWeek: number; position: string; eligiblePositions: readonly string[] },
   rankings: LeaguePositionRankings,
 ): PlayerPositionPlacement {
-  const rankingGroup = chooseRankingSlot(position, eligiblePositions, rankings);
-  if (!rankingGroup) return { positionRank: null, positionTier: null, rankingGroup: null };
-  const { leagueStarterCount, rankedPlayers } = rankings.rankingListBySlot[rankingGroup]!;
+  const rankingSlot = chooseRankingSlot(position, eligiblePositions, rankings);
+  return rankingSlot ? placePlayerInRankingList(player, rankingSlot, rankings) : NOT_RANKED;
+}
+
+const NOT_RANKED: PlayerPositionPlacement = { positionRank: null, positionTier: null, rankingGroup: null };
+
+/**
+ * Where a player lands in one slot's list. A player who appears in it gets their own entry's rank:
+ * the roster's values and the ranking are cached separately and can be hours apart, so re-comparing
+ * by value could place a player against a slightly different version of themselves. Anyone not in
+ * the list is placed by value.
+ */
+export function placePlayerInRankingList(
+  { playerId, projectedPointsPerWeek }: RankedPlayer,
+  slotName: string,
+  rankings: LeaguePositionRankings,
+): PlayerPositionPlacement {
+  const rankingList = rankings.rankingListBySlot[slotName];
+  if (!rankingList) return NOT_RANKED;
+  const { leagueStarterCount, rankedPlayers } = rankingList;
 
   const ownEntryIndex = rankedPlayers.findIndex((rankedPlayer) => rankedPlayer.playerId === playerId);
   const playersProjectedHigher =
@@ -221,9 +232,9 @@ export function placePlayerInPositionRankings(
             rankedPlayer.projectedPointsPerWeek > projectedPointsPerWeek + SAME_POINTS_PER_WEEK_TOLERANCE,
         ).length;
   if (playersProjectedHigher >= rankedPlayers.length) {
-    return { positionRank: null, positionTier: "low", rankingGroup };
+    return { positionRank: null, positionTier: "low", rankingGroup: slotName };
   }
 
   const positionRank = playersProjectedHigher + 1;
-  return { positionRank, positionTier: getPositionTierForRank(positionRank, leagueStarterCount), rankingGroup };
+  return { positionRank, positionTier: getPositionTierForRank(positionRank, leagueStarterCount), rankingGroup: slotName };
 }
