@@ -95,6 +95,9 @@ mixing jobs is the single most common way this system goes wrong (see
   are still being built. The rank column (`w-15`) and badge (`h-8 w-12`) are
   fixed sizes, wide enough for the longest label, so they line up down a list. Don't reuse these colors for engagement states.
 
+- **Sticky column headings** (`PlayerColumnHeadings.tsx`) pin below the app header
+  at `top-(--app-header-height)`. On a position tab the heading names the rank
+  ("TE rank") and the rows show only `#1`; on the All tab each row names its own.
 - **Scroll bars** (`globals.css`) = pink thumb on the page background, in both
   modes. Never leave a scroll area with the browser's default gray bar; use
   `[scrollbar-width:thin]` for small ones like the Players tab row.

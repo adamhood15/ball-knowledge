@@ -91,6 +91,14 @@ describe("AppHeaderBar", () => {
     );
   });
 
+  it("has a set height when viewing a league, so sticky headings can sit right below it", () => {
+    mockCurrentLeague(CURRENT_LEAGUE);
+
+    render(<AppHeaderBar />);
+
+    expect(screen.getByRole("banner")).toHaveClass("h-(--app-header-height)");
+  });
+
   it("still shows back and log out buttons when viewing a league", () => {
     mockCurrentLeague(CURRENT_LEAGUE);
 

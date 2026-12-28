@@ -23,7 +23,12 @@ export function AppHeaderBar() {
   const currentLeague = leagues.find((league) => league.id === currentLeagueId);
 
   return (
-    <header className="sticky top-0 z-10 flex items-stretch justify-between border-b border-card-border/40 bg-background px-4">
+    <header
+      // A set height on league pages, so sticky headings there can sit exactly below it.
+      className={`sticky top-0 z-10 flex items-stretch justify-between border-b border-card-border/40 bg-background px-4 ${
+        currentLeague ? "h-(--app-header-height)" : ""
+      }`}
+    >
       <button
         type="button"
         aria-label="Go back"

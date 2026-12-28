@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PlayerCard } from "@/components/leagues/PlayerCard";
+import { PlayerColumnHeadings } from "@/components/players/PlayerColumnHeadings";
 import { playerAvailabilityLabel } from "@/components/players/playerAvailabilityLabel";
 import { Button } from "@/components/ui/Button";
 import type { ListedPlayer } from "@/lib/leaguePlayers/getLeaguePlayerList";
+import { ALL_PLAYERS_LIST } from "@/lib/valuation/positionTiers/leaguePositionRankings";
 
 // Start loading about one phone batch (50 cards) before the end, so scrolling rarely has to wait.
 const LOAD_AHEAD_MARGIN = "3000px 0px";
@@ -66,12 +68,14 @@ export function ScrollingPlayerCards({
 
   return (
     <>
+      <PlayerColumnHeadings tabName={tabName} />
       <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {players.map((player) => (
           <PlayerCard
             key={player.canonicalPlayerId}
             player={player}
             availability={playerAvailabilityLabel(player)}
+            showRankingGroup={tabName === ALL_PLAYERS_LIST}
           />
         ))}
       </ul>

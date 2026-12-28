@@ -10,6 +10,8 @@
   --color-body-text: #e6e1f5;
   --color-muted-text: #a99fd1;
   --color-neutral-shadow: #362a5c;
+  /* The header's height on league pages: the league name above its links. */
+  --app-header-height: 4.5rem;
 }
 
 @media (prefers-color-scheme: light) {
