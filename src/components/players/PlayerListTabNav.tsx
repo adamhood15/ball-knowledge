@@ -20,7 +20,7 @@ export function PlayerListTabNav({ tabs, selectedTabName }: { tabs: PlayerListTa
 
   return (
     // The padding leaves room for the tabs' shadows, which scrolling would otherwise cut off.
-    <nav aria-label="Positions" className="flex gap-2 overflow-x-auto pb-2 pr-1">
+    <nav aria-label="Positions" className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:thin] pr-1">
       {tabs.map((tab) => {
         const isSelected = tab.name === selectedTabName;
         return (
