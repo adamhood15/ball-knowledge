@@ -75,7 +75,8 @@ mixing jobs is the single most common way this system goes wrong (see
   pink/cyan engagement colors actually pop when they appear.
 - **Position colors** (red/blue/green/amber/purple/indigo/teal/orange/gray,
   see `src/lib/design/positionColors.ts`) = a *separate*, orthogonal color
-  system for QB/RB/WR/TE/K/DEF/FLEX/SUPERFLEX/BENCH. Never let a pink/cyan
+  system for every slot in `src/lib/leagueSettings/lineupSlotRegistry.ts`
+  (BENCH, IR and TAXI share gray). Never let a pink/cyan
   engagement state override a position color — intensify *within* the
   position's own hue instead (see `hoverShadow`/`hoverAccent` below).
 - **Value tier colors** (`src/lib/design/positionTierColors.ts`) = a third,

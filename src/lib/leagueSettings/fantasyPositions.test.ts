@@ -1,19 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  FANTASY_RELEVANT_POSITIONS,
-  IDP_FANTASY_POSITIONS,
-  toFantasyPosition,
-} from "@/lib/leagueSettings/fantasyPositions";
-
-describe("FANTASY_RELEVANT_POSITIONS", () => {
-  it("includes the offensive positions, kicker, team defense, and the three IDP groups", () => {
-    expect(FANTASY_RELEVANT_POSITIONS).toEqual(["QB", "RB", "WR", "TE", "K", "DEF", "DL", "LB", "DB"]);
-  });
-
-  it("names DL, LB and DB as the individual defensive player positions", () => {
-    expect(IDP_FANTASY_POSITIONS).toEqual(["DL", "LB", "DB"]);
-  });
-});
+import { toFantasyPosition } from "@/lib/leagueSettings/fantasyPositions";
 
 describe("toFantasyPosition", () => {
   it("keeps standard offensive positions, kicker and team defense as-is", () => {

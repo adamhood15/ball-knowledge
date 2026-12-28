@@ -57,14 +57,14 @@ describe("countLeagueStartersByPosition", () => {
     expect(superflexLeague.QB).toBe(24);
   });
 
-  it("treats the app's own SUPERFLEX slot name the same as Sleeper's SUPER_FLEX", () => {
+  it("doesn't guess who a slot name it doesn't know can start", () => {
     const starterCountByPosition = countLeagueStartersByPosition({
-      rosterConstruction: { QB: 1, SUPERFLEX: 1 },
+      rosterConstruction: { QB: 1, MYSTERY_FLEX: 1 },
       teamCount: 2,
       sortedPointsPerWeekByPosition: { QB: [30, 28, 26, 24], RB: [10, 9] },
     });
 
-    expect(starterCountByPosition.QB).toBe(4);
+    expect(starterCountByPosition).toEqual({ QB: 2 });
   });
 
   it("limits REC_FLEX to WR/TE and WRRB_FLEX to RB/WR", () => {

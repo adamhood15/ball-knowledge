@@ -71,10 +71,10 @@ export function defaultScoringSettingsForCustomLeague(
 }
 
 // A standard 1QB/2RB/2WR/1TE/1FLEX/1DEF/1K/5BENCH layout. Superflex leagues keep the
-// dedicated QB slot and add a separate SUPERFLEX slot (QB-eligible in addition to it),
+// dedicated QB slot and add a separate SUPER_FLEX slot (QB-eligible in addition to it),
 // matching how real superflex leagues are configured rather than replacing the QB slot.
 const STANDARD_ROSTER_SLOTS = ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "DEF", "K", "BENCH", "BENCH", "BENCH", "BENCH", "BENCH"];
-const SUPERFLEX_ROSTER_SLOTS = [...STANDARD_ROSTER_SLOTS, "SUPERFLEX"];
+const SUPERFLEX_ROSTER_SLOTS = [...STANDARD_ROSTER_SLOTS, "SUPER_FLEX"];
 
 function tallySlots(slots: string[]): Record<string, number> {
   const slotCounts: Record<string, number> = {};

@@ -1,8 +1,8 @@
-import { IDP_FANTASY_POSITIONS } from "@/lib/leagueSettings/fantasyPositions";
+import { FANTASY_POSITIONS, IDP_FANTASY_POSITIONS } from "@/lib/leagueSettings/lineupSlotRegistry";
 import type { ProjectedStatLine, WeeklyPlayerProjection } from "@/lib/projections/ProjectionsProvider";
 import { summarizePlayerProjectedWeeks } from "@/lib/valuation/getPlayerProjectedValue";
 import { getRemainingWeekNumbers } from "@/lib/valuation/getRemainingWeekNumbers";
-import { countLeagueStartersByPosition, TIERED_POSITIONS } from "@/lib/valuation/positionTiers/countLeagueStartersByPosition";
+import { countLeagueStartersByPosition } from "@/lib/valuation/positionTiers/countLeagueStartersByPosition";
 import {
   getPositionTierForRank,
   lowestNumberedRank,
@@ -37,7 +37,7 @@ export interface LeaguePositionRankings {
   rankedPlayersByPosition: Record<string, RankedPlayer[]>;
 }
 
-const IDP_POSITION_SET = new Set(IDP_FANTASY_POSITIONS);
+const IDP_POSITION_SET = new Set<string>(IDP_FANTASY_POSITIONS);
 
 /**
  * A defensive position with its own lineup slot is ranked at that position (like any offensive
@@ -47,7 +47,7 @@ const IDP_POSITION_SET = new Set(IDP_FANTASY_POSITIONS);
 function assignRankingGroups(rosterConstruction: Record<string, number>): Record<string, string> {
   const leagueHasIdpFlex = (rosterConstruction.IDP_FLEX ?? 0) > 0;
   return Object.fromEntries(
-    TIERED_POSITIONS.map((position) => {
+    FANTASY_POSITIONS.map((position) => {
       const hasDedicatedSlot = (rosterConstruction[position] ?? 0) > 0;
       const rankedInIdpList = IDP_POSITION_SET.has(position) && !hasDedicatedSlot && leagueHasIdpFlex;
       return [position, rankedInIdpList ? IDP_RANKING_GROUP : position];
@@ -63,7 +63,7 @@ function combineDefenderRankings(allRankedPlayersByPosition: Record<string, Rank
   );
 }
 
-const TIERED_POSITION_SET = new Set<string>(TIERED_POSITIONS);
+const FANTASY_POSITION_SET = new Set<string>(FANTASY_POSITIONS);
 
 /**
  * Builds the rankings from every player's projections for each remaining week (one array of
@@ -150,7 +150,7 @@ function rankEveryPlayerByPosition({
   const projectionsByPlayerId = new Map<string, PlayerWeeklyProjections>();
   for (const weekProjections of weeklyProjections) {
     for (const projection of weekProjections) {
-      if (!TIERED_POSITION_SET.has(projection.position)) continue;
+      if (!FANTASY_POSITION_SET.has(projection.position)) continue;
       const playerProjections = projectionsByPlayerId.get(projection.externalPlayerId) ?? {
         position: projection.position,
         nflTeam: projection.nflTeam,

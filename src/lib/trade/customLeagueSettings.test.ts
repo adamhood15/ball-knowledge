@@ -60,14 +60,14 @@ describe("defaultRosterConstructionForCustomLeague", () => {
     });
   });
 
-  it("adds a SUPERFLEX slot alongside the standard QB slot when qbFormat is SUPERFLEX", () => {
+  it("adds a SUPER_FLEX slot alongside the standard QB slot when qbFormat is SUPERFLEX", () => {
     const rosterConstruction = defaultRosterConstructionForCustomLeague({
       ...DEFAULT_CUSTOM_LEAGUE_SETTINGS,
       qbFormat: "SUPERFLEX",
     });
 
     expect(rosterConstruction.QB).toBe(1);
-    expect(rosterConstruction.SUPERFLEX).toBe(1);
+    expect(rosterConstruction.SUPER_FLEX).toBe(1);
   });
 
   it("satisfies type-checking against the CustomLeagueSettings shape", () => {

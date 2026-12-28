@@ -7,6 +7,7 @@ import {
 } from "@/lib/design/positionTierColors";
 import { injuryStatusBadgeLabel } from "@/lib/injuries/injuryStatusBadgeLabel";
 import { injuryStatusBadgeClasses } from "@/lib/injuries/injuryStatusBadgeStyle";
+import { FANTASY_POSITIONS } from "@/lib/leagueSettings/lineupSlotRegistry";
 import { playerImageUrl } from "@/lib/providers/league/sleeper/playerImageUrl";
 import type { PositionTier } from "@/lib/valuation/positionTiers/positionTier";
 
@@ -130,7 +131,6 @@ function PlayerRow({ player }: { player: TeamRosterPlayer }) {
   );
 }
 
-const POSITION_GROUP_ORDER = ["QB", "RB", "WR", "TE", "K", "DEF", "DL", "LB", "DB"];
 const UNKNOWN_POSITION_GROUP = "Other";
 
 interface PositionGroup {
@@ -149,8 +149,8 @@ function groupRosterByPosition(players: TeamRosterPlayer[]): PositionGroup[] {
 
   const positionGroupRank = (position: string) => {
     if (position === UNKNOWN_POSITION_GROUP) return Number.MAX_SAFE_INTEGER;
-    const standardPositionIndex = POSITION_GROUP_ORDER.indexOf(position);
-    return standardPositionIndex === -1 ? POSITION_GROUP_ORDER.length : standardPositionIndex;
+    const standardPositionIndex = FANTASY_POSITIONS.findIndex((fantasyPosition) => fantasyPosition === position);
+    return standardPositionIndex === -1 ? FANTASY_POSITIONS.length : standardPositionIndex;
   };
 
   return [...playersByPosition.keys()]
