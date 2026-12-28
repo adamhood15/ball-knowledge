@@ -43,6 +43,9 @@ export async function getTeamRosterView({
         canonicalPlayerId: rosterPlayer.canonicalPlayerId,
         name: player?.name ?? null,
         position: player?.position ?? null,
+        // Empty until the next player refresh for a player stored before this was tracked; his
+        // main position is always one he can start at.
+        eligiblePositions: player?.eligiblePositions.length ? player.eligiblePositions : player ? [player.position] : [],
         nflTeam: player?.nflTeam ?? null,
         byeWeek: player?.byeWeek ?? null,
         injuryStatus: player?.injuryStatus ?? null,

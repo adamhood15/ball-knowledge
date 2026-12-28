@@ -7,6 +7,7 @@ function fakeProjection(externalPlayerId: string): WeeklyPlayerProjection {
     externalPlayerId,
     name: `Player ${externalPlayerId}`,
     position: "WR",
+    eligiblePositions: ["WR"],
     nflTeam: "SF",
     season: "2026",
     week: 6,

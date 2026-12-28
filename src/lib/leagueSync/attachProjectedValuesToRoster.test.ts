@@ -32,6 +32,7 @@ function fakePlayer(overrides: Partial<TeamRosterPlayer> = {}): TeamRosterPlayer
     canonicalPlayerId: "1",
     name: "Test Player",
     position: "WR",
+    eligiblePositions: ["WR"],
     nflTeam: "SF",
     byeWeek: null,
     injuryStatus: null,
@@ -143,13 +144,14 @@ describe("attachProjectedValuesToRoster", () => {
         ]),
       );
       readLeaguePositionRankingsForPageMock.mockResolvedValue({
-        starterCountByPosition: { QB: 12 },
-        rankingGroupByPosition: { QB: "QB" },
-        rankedPlayersByPosition: {
-          QB: Array.from({ length: 24 }, (_, rankIndex) => ({
-            playerId: rankIndex === 0 ? "qb-elite" : `other-qb-${rankIndex}`,
-            projectedPointsPerWeek: 25 - rankIndex * 0.5,
-          })),
+        rankingListBySlot: {
+          QB: {
+            leagueStarterCount: 12,
+            rankedPlayers: Array.from({ length: 24 }, (_, rankIndex) => ({
+              playerId: rankIndex === 0 ? "qb-elite" : `other-qb-${rankIndex}`,
+              projectedPointsPerWeek: 25 - rankIndex * 0.5,
+            })),
+          },
         },
       });
 
@@ -157,8 +159,8 @@ describe("attachProjectedValuesToRoster", () => {
         leagueId: "league-1",
         prisma: fakePrisma(),
         players: [
-          fakePlayer({ canonicalPlayerId: "qb-elite", position: "QB" }),
-          fakePlayer({ canonicalPlayerId: "qb-backup", position: "QB" }),
+          fakePlayer({ canonicalPlayerId: "qb-elite", position: "QB", eligiblePositions: ["QB"] }),
+          fakePlayer({ canonicalPlayerId: "qb-backup", position: "QB", eligiblePositions: ["QB"] }),
         ],
       });
 

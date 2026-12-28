@@ -6,6 +6,7 @@ import { getPositionColorClasses } from "@/lib/design/positionColors";
 const player = (overrides: Partial<TeamRosterPlayer> & Pick<TeamRosterPlayer, "canonicalPlayerId">): TeamRosterPlayer => ({
   name: "Starter QB",
   position: "QB",
+  eligiblePositions: ["QB"],
   nflTeam: "KC",
   byeWeek: 10,
   projectedValue: null,
@@ -190,7 +191,7 @@ describe("TeamRosterCard", () => {
     expect(screen.queryByTestId("player-projected-value")).not.toBeInTheDocument();
   });
 
-  it("labels a defender ranked in the combined IDP list as IDP, not by their own position", () => {
+  it("names the flex slot a player is ranked in when the league has no slot for his own position", () => {
     render(
       <TeamRosterCard
         players={[
@@ -201,17 +202,17 @@ describe("TeamRosterCard", () => {
             projectedPointsPerWeek: 12,
             positionRank: 10,
             positionTier: "replacement",
-            positionRankGroup: "IDP",
+            positionRankGroup: "IDP_FLEX",
           }),
         ]}
       />,
     );
 
     const valueBadge = screen.getByTestId("player-value-score");
-    expect(valueBadge).toHaveTextContent("IDP #10");
+    expect(valueBadge).toHaveTextContent("IDP flex #10");
     expect(valueBadge).not.toHaveTextContent("DB");
     expect(valueBadge).toHaveAccessibleName(
-      "Projected value 36.0, IDP rank 10, about waiver level at position, 12.0 points per week",
+      "Projected value 36.0, IDP flex rank 10, about waiver level at position, 12.0 points per week",
     );
   });
 

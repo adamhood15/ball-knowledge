@@ -7,9 +7,7 @@ import {
 import type { LeaguePositionRankings } from "@/lib/valuation/positionTiers/leaguePositionRankings";
 
 const RANKINGS: LeaguePositionRankings = {
-  starterCountByPosition: { QB: 12 },
-  rankingGroupByPosition: { QB: "QB" },
-  rankedPlayersByPosition: { QB: [{ playerId: "qb-a", projectedPointsPerWeek: 25 }] },
+  rankingListBySlot: { QB: { leagueStarterCount: 12, rankedPlayers: [{ playerId: "qb-a", projectedPointsPerWeek: 25 }] } },
 };
 const NOW_UNIX_SECONDS = 1_000_000;
 
