@@ -50,7 +50,7 @@ export default async function MyTeamPage({ params }: { params: Promise<{ leagueI
       <div className="mx-auto w-full max-w-md">
         <TeamCard teamName={rosterView!.teamName} avatarUrl={rosterView!.avatarUrl} variant="row" isSelected />
       </div>
-      <div className="mx-auto w-full max-w-md">
+      <div className="mx-auto w-full max-w-3xl">
         <TeamRosterCard players={players} projectionsUnavailable={projectionsUnavailable} />
       </div>
     </div>

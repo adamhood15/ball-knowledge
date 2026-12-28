@@ -1,10 +1,23 @@
-// The only real NFL positions this app's roster construction and search care about.
-// Excludes offensive line (G/T/C/OL/OT/OG), special teams (LS/P), and IDP positions
-// (LB/CB/DB/S/FS/SS/DE/DT/NT) — none of which are draftable/startable in a standard
-// fantasy league, even though Sleeper's player list includes all of them.
-export const FANTASY_RELEVANT_POSITIONS = ["QB", "RB", "WR", "TE", "K", "DEF"];
+import { FANTASY_POSITIONS, type FantasyPosition } from "@/lib/leagueSettings/lineupSlotRegistry";
 
-export function isFantasyRelevantPosition(position: string | null): boolean {
-  if (!position) return false;
-  return (FANTASY_RELEVANT_POSITIONS as string[]).includes(position);
+// Sleeper reports a defender's detailed position (DE, CB, OLB...), but leagues' IDP slots use the
+// DL/LB/DB groups — the same grouping Sleeper's own `fantasy_positions` field uses.
+const IDP_FANTASY_POSITION_BY_DETAILED_POSITION: Record<string, FantasyPosition> = {
+  DE: "DL",
+  DT: "DL",
+  NT: "DL",
+  OLB: "LB",
+  ILB: "LB",
+  MLB: "LB",
+  CB: "DB",
+  S: "DB",
+  SS: "DB",
+  FS: "DB",
+};
+
+/** The fantasy position a player is rostered and ranked at, or null for a position no league starts. */
+export function toFantasyPosition(position: string | null): FantasyPosition | null {
+  if (!position) return null;
+  const alreadyFantasyPosition = FANTASY_POSITIONS.find((fantasyPosition) => fantasyPosition === position);
+  return alreadyFantasyPosition ?? IDP_FANTASY_POSITION_BY_DETAILED_POSITION[position] ?? null;
 }

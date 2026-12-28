@@ -1,3 +1,5 @@
+import { getLineupSlotDefinition, type LineupSlotName } from "@/lib/leagueSettings/lineupSlotRegistry";
+
 export interface PositionColorClasses {
   background: string;
   text: string;
@@ -11,7 +13,16 @@ export interface PositionColorClasses {
 // Hover classes are written out fully per position (not string-built) so Tailwind's
 // static scanner can actually discover and generate them — a template-built class
 // name like `hover:bg-${color}-500` is invisible to Tailwind at build time.
-const POSITION_COLORS: Record<string, PositionColorClasses> = {
+const RESERVE_SLOT_COLORS: PositionColorClasses = {
+  background: "bg-gray-500/15",
+  text: "text-gray-400",
+  border: "border-gray-500/40",
+  hoverAccent: "hover:bg-gray-500 hover:text-background hover:shadow-[2px_2px_0_0_var(--color-gray-500)]",
+  hoverShadow: "hover:shadow-[3px_3px_0_0_var(--color-gray-500)]",
+};
+
+// Keyed by every slot in the lineup slot registry, so adding a slot without a color won't compile.
+const POSITION_COLORS: Record<LineupSlotName, PositionColorClasses> = {
   QB: {
     background: "bg-red-500/15",
     text: "text-red-400",
@@ -54,6 +65,20 @@ const POSITION_COLORS: Record<string, PositionColorClasses> = {
     hoverAccent: "hover:bg-indigo-500 hover:text-background hover:shadow-[2px_2px_0_0_var(--color-indigo-500)]",
     hoverShadow: "hover:shadow-[3px_3px_0_0_var(--color-indigo-500)]",
   },
+  WRRB_FLEX: {
+    background: "bg-sky-500/15",
+    text: "text-sky-400",
+    border: "border-sky-500/40",
+    hoverAccent: "hover:bg-sky-500 hover:text-background hover:shadow-[2px_2px_0_0_var(--color-sky-500)]",
+    hoverShadow: "hover:shadow-[3px_3px_0_0_var(--color-sky-500)]",
+  },
+  REC_FLEX: {
+    background: "bg-emerald-500/15",
+    text: "text-emerald-400",
+    border: "border-emerald-500/40",
+    hoverAccent: "hover:bg-emerald-500 hover:text-background hover:shadow-[2px_2px_0_0_var(--color-emerald-500)]",
+    hoverShadow: "hover:shadow-[3px_3px_0_0_var(--color-emerald-500)]",
+  },
   FLEX: {
     background: "bg-teal-500/15",
     text: "text-teal-400",
@@ -61,20 +86,44 @@ const POSITION_COLORS: Record<string, PositionColorClasses> = {
     hoverAccent: "hover:bg-teal-500 hover:text-background hover:shadow-[2px_2px_0_0_var(--color-teal-500)]",
     hoverShadow: "hover:shadow-[3px_3px_0_0_var(--color-teal-500)]",
   },
-  SUPERFLEX: {
+  SUPER_FLEX: {
     background: "bg-orange-500/15",
     text: "text-orange-400",
     border: "border-orange-500/40",
     hoverAccent: "hover:bg-orange-500 hover:text-background hover:shadow-[2px_2px_0_0_var(--color-orange-500)]",
     hoverShadow: "hover:shadow-[3px_3px_0_0_var(--color-orange-500)]",
   },
-  BENCH: {
-    background: "bg-gray-500/15",
-    text: "text-gray-400",
-    border: "border-gray-500/40",
-    hoverAccent: "hover:bg-gray-500 hover:text-background hover:shadow-[2px_2px_0_0_var(--color-gray-500)]",
-    hoverShadow: "hover:shadow-[3px_3px_0_0_var(--color-gray-500)]",
+  DL: {
+    background: "bg-cyan-500/15",
+    text: "text-cyan-400",
+    border: "border-cyan-500/40",
+    hoverAccent: "hover:bg-cyan-500 hover:text-background hover:shadow-[2px_2px_0_0_var(--color-cyan-500)]",
+    hoverShadow: "hover:shadow-[3px_3px_0_0_var(--color-cyan-500)]",
   },
+  LB: {
+    background: "bg-fuchsia-500/15",
+    text: "text-fuchsia-400",
+    border: "border-fuchsia-500/40",
+    hoverAccent: "hover:bg-fuchsia-500 hover:text-background hover:shadow-[2px_2px_0_0_var(--color-fuchsia-500)]",
+    hoverShadow: "hover:shadow-[3px_3px_0_0_var(--color-fuchsia-500)]",
+  },
+  DB: {
+    background: "bg-lime-500/15",
+    text: "text-lime-400",
+    border: "border-lime-500/40",
+    hoverAccent: "hover:bg-lime-500 hover:text-background hover:shadow-[2px_2px_0_0_var(--color-lime-500)]",
+    hoverShadow: "hover:shadow-[3px_3px_0_0_var(--color-lime-500)]",
+  },
+  IDP_FLEX: {
+    background: "bg-rose-500/15",
+    text: "text-rose-400",
+    border: "border-rose-500/40",
+    hoverAccent: "hover:bg-rose-500 hover:text-background hover:shadow-[2px_2px_0_0_var(--color-rose-500)]",
+    hoverShadow: "hover:shadow-[3px_3px_0_0_var(--color-rose-500)]",
+  },
+  BENCH: RESERVE_SLOT_COLORS,
+  IR: RESERVE_SLOT_COLORS,
+  TAXI: RESERVE_SLOT_COLORS,
 };
 
 const DEFAULT_COLOR_CLASSES: PositionColorClasses = {
@@ -87,5 +136,6 @@ const DEFAULT_COLOR_CLASSES: PositionColorClasses = {
 
 export function getPositionColorClasses(position: string | null): PositionColorClasses {
   if (!position) return DEFAULT_COLOR_CLASSES;
-  return POSITION_COLORS[position] ?? DEFAULT_COLOR_CLASSES;
+  const lineupSlot = getLineupSlotDefinition(position);
+  return lineupSlot ? POSITION_COLORS[lineupSlot.name] : DEFAULT_COLOR_CLASSES;
 }

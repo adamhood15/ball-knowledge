@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@/generated/prisma/client";
-import { FANTASY_RELEVANT_POSITIONS } from "@/lib/leagueSettings/fantasyPositions";
+import { FANTASY_POSITIONS } from "@/lib/leagueSettings/lineupSlotRegistry";
 import { normalizePlayerName } from "@/lib/trade/normalizePlayerName";
 
 const DEFAULT_SEARCH_LIMIT = 8;
@@ -89,7 +89,7 @@ export async function searchPlayers({
   const players = await prisma.player.findMany({
     where: {
       normalizedName: { contains: normalizePlayerName(trimmedQuery) },
-      position: { in: FANTASY_RELEVANT_POSITIONS },
+      position: { in: [...FANTASY_POSITIONS] },
       active: true,
       ...(canonicalPlayerIdFilter ? { canonicalId: { in: [...canonicalPlayerIdFilter] } } : {}),
     },

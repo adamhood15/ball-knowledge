@@ -15,7 +15,7 @@ export function computeLeagueAdjustedPoints(
   }
 
   if (position === "TE") {
-    points += statLine.rec * (scoringSettings[TE_BONUS_REC_KEY] ?? 0);
+    points += (statLine.rec ?? 0) * (scoringSettings[TE_BONUS_REC_KEY] ?? 0);
   }
 
   return points;

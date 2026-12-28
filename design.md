@@ -75,9 +75,22 @@ mixing jobs is the single most common way this system goes wrong (see
   pink/cyan engagement colors actually pop when they appear.
 - **Position colors** (red/blue/green/amber/purple/indigo/teal/orange/gray,
   see `src/lib/design/positionColors.ts`) = a *separate*, orthogonal color
-  system for QB/RB/WR/TE/K/DEF/FLEX/SUPERFLEX/BENCH. Never let a pink/cyan
+  system for every slot in `src/lib/leagueSettings/lineupSlotRegistry.ts`
+  (BENCH, IR and TAXI share gray). Never let a pink/cyan
   engagement state override a position color — intensify *within* the
   position's own hue instead (see `hoverShadow`/`hoverAccent` below).
+- **Value tier colors** (`src/lib/design/positionTierColors.ts`) = a third,
+  orthogonal *data* scale for the roster value badge: a player's tier at their
+  position, ranked against every NFL player under the league's scoring and
+  scaled to how many the league starts there. Best to worst: **blue** (top 5)
+  → **dark green** (top ⅔ of league starters) → **light green** (rest of
+  starters) → **yellow** (≈ waiver level, up to 1.5× starters) → **orange**
+  (bench depth, up to 2×) → **red** (below that). Solid fills, like the injury
+  badges, because Tailwind palette classes don't follow the light/dark tokens;
+  each fill/text pair is WCAG AA (≥ 4.5:1) against Tailwind 4's real values.
+  The badge always prints the rank too (e.g. `QB #2`) so tier never relies on
+  hue alone, and uses the neutral static-box style while a league's rankings
+  are still being built. Don't reuse these colors for engagement states.
 
 ## Shape & shadow system ("Structural Depth")
 

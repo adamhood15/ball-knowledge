@@ -2,24 +2,39 @@ import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { RosterConstructionTable } from "@/components/leagues/RosterConstructionTable";
 
-describe("RosterConstructionTable", () => {
-  it("shows each slot and its count", () => {
-    render(<RosterConstructionTable rosterConstruction={{ QB: 1, RB: 2, BENCH: 6 }} />);
+function renderedRowTexts(): (string | null)[] {
+  return screen.getAllByRole("row").map((row) => row.textContent);
+}
 
-    expect(screen.getByText("QB")).toBeInTheDocument();
-    expect(screen.getByText("RB")).toBeInTheDocument();
-    const rows = screen.getAllByRole("row");
-    expect(rows[0]).toHaveTextContent("QB");
-    expect(rows[0]).toHaveTextContent("1");
-    expect(rows[1]).toHaveTextContent("RB");
-    expect(rows[1]).toHaveTextContent("2");
+const STANDARD_ROSTER_CONSTRUCTION = { QB: 1, RB: 2, WR: 2, TE: 1, FLEX: 1, BENCH: 4 };
+
+describe("RosterConstructionTable", () => {
+  it("shows each slot and its count for a standard roster with a flex", () => {
+    render(<RosterConstructionTable rosterConstruction={STANDARD_ROSTER_CONSTRUCTION} />);
+
+    expect(renderedRowTexts()).toEqual(["QB1", "RB2", "WR2", "TE1", "Flex1", "Bench4"]);
   });
 
-  it("always lists BENCH last", () => {
-    render(<RosterConstructionTable rosterConstruction={{ BENCH: 6, QB: 1 }} />);
+  it("shows a superflex slot alongside the standard roster's flex", () => {
+    render(<RosterConstructionTable rosterConstruction={{ ...STANDARD_ROSTER_CONSTRUCTION, SUPER_FLEX: 1 }} />);
 
-    const rows = screen.getAllByRole("row");
-    expect(rows[rows.length - 1]).toHaveTextContent("BENCH");
+    expect(renderedRowTexts()).toEqual(["QB1", "RB2", "WR2", "TE1", "Flex1", "Superflex1", "Bench4"]);
+  });
+
+  it("lists slots in lineup order with readable names, whatever order the league stored them in", () => {
+    render(
+      <RosterConstructionTable
+        rosterConstruction={{ BENCH: 6, IDP_FLEX: 1, SUPER_FLEX: 1, FLEX: 2, WR: 3, TE: 1, QB: 1 }}
+      />,
+    );
+
+    expect(renderedRowTexts()).toEqual(["QB1", "WR3", "TE1", "Flex2", "Superflex1", "IDP flex1", "Bench6"]);
+  });
+
+  it("still shows a slot the app doesn't recognize, under its raw name", () => {
+    render(<RosterConstructionTable rosterConstruction={{ BENCH: 6, MYSTERY_FLEX: 1, QB: 1 }} />);
+
+    expect(renderedRowTexts()).toEqual(["QB1", "MYSTERY_FLEX1", "Bench6"]);
   });
 
   it("has no editable inputs or add/remove controls — it's read-only", () => {
