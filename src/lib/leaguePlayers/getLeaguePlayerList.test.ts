@@ -65,6 +65,7 @@ const prisma = {
       [...where.canonicalId.in].reverse().map(storedPlayer),
     ),
   },
+  team: { count: vi.fn(async () => 1) },
   roster: {
     findMany: vi.fn(async () => [
       {
@@ -150,6 +151,33 @@ describe("getLeaguePlayerList", () => {
     getOrderPageMock.mockResolvedValue({ playerIds: [], totalCount: 0 });
 
     expect(await loadList("LB")).toMatchObject({ status: "rankings-not-ready", players: [] });
+  });
+
+  it("knows who is available when every team has a synced roster", async () => {
+    const { players, hasEveryRoster } = await loadList("LB");
+
+    expect(hasEveryRoster).toBe(true);
+    expect(players[1]).toMatchObject({ rosteredByTeamName: null, isAvailabilityKnown: true });
+  });
+
+  it("doesn't claim anyone is available when a team has never synced a roster", async () => {
+    prisma.team.count.mockResolvedValueOnce(2);
+
+    const { players, hasEveryRoster } = await loadList("LB");
+
+    expect(hasEveryRoster).toBe(false);
+    expect(players[0]).toMatchObject({ rosteredByTeamName: "Alice's Aces", isAvailabilityKnown: true });
+    expect(players[1]).toMatchObject({ rosteredByTeamName: null, isAvailabilityKnown: false });
+  });
+
+  it("doesn't claim anyone is available when no roster was ever synced", async () => {
+    prisma.roster.findMany.mockResolvedValueOnce([]);
+
+    const { players, hasEveryRoster, rostersSyncedAt } = await loadList("LB");
+
+    expect(hasEveryRoster).toBe(false);
+    expect(rostersSyncedAt).toBeNull();
+    expect(players.every((player) => !player.isAvailabilityKnown)).toBe(true);
   });
 
   it("reports that rankings are still being built, rather than an empty list, before the league is ranked", async () => {

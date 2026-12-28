@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PlayerCard } from "@/components/leagues/PlayerCard";
+import { playerAvailabilityLabel } from "@/components/players/playerAvailabilityLabel";
 import { Button } from "@/components/ui/Button";
 import type { ListedPlayer } from "@/lib/leaguePlayers/getLeaguePlayerList";
 
@@ -70,7 +71,7 @@ export function ScrollingPlayerCards({
           <PlayerCard
             key={player.canonicalPlayerId}
             player={player}
-            availability={player.rosteredByTeamName ?? "Available"}
+            availability={playerAvailabilityLabel(player)}
           />
         ))}
       </ul>
