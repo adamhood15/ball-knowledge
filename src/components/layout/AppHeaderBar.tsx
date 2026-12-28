@@ -7,11 +7,15 @@ import { BackArrowIcon } from "@/components/icons/BackArrowIcon";
 import { LogOutIcon } from "@/components/icons/LogOutIcon";
 import { MyTeamIcon } from "@/components/icons/MyTeamIcon";
 import { LeagueIcon } from "@/components/icons/LeagueIcon";
+import { PlayersIcon } from "@/components/icons/PlayersIcon";
 import { SettingsIcon } from "@/components/icons/SettingsIcon";
 import { LeagueModeBadge } from "@/components/leagues/LeagueModeBadge";
 import { useSyncedLeagues } from "@/lib/leagues/useSyncedLeagues";
 
 const navLinkClassName = "flex items-center gap-2 whitespace-nowrap text-sm text-body-text hover:text-secondary-accent";
+
+// Four links with icons don't fit beside the back and log out buttons on a phone.
+const navIconClassName = "hidden h-5 w-5 sm:block";
 
 export function AppHeaderBar() {
   const router = useRouter();
@@ -36,17 +40,21 @@ export function AppHeaderBar() {
           </div>
         ) : null}
         {currentLeague ? (
-          <nav data-testid="header-league-nav" className="flex justify-center gap-6 overflow-x-auto">
+          <nav data-testid="header-league-nav" className="flex justify-center gap-4 sm:gap-6">
             <Link href={`/leagues/${currentLeague.id}`} className={navLinkClassName}>
-              <MyTeamIcon className="h-5 w-5" />
+              <MyTeamIcon className={navIconClassName} />
               Team
             </Link>
+            <Link href={`/leagues/${currentLeague.id}/players`} className={navLinkClassName}>
+              <PlayersIcon className={navIconClassName} />
+              Players
+            </Link>
             <Link href={`/leagues/${currentLeague.id}/teams`} className={navLinkClassName}>
-              <LeagueIcon className="h-5 w-5" />
+              <LeagueIcon className={navIconClassName} />
               League
             </Link>
             <Link href={`/leagues/${currentLeague.id}/settings`} className={navLinkClassName}>
-              <SettingsIcon className="h-5 w-5" />
+              <SettingsIcon className={navIconClassName} />
               Scoring
             </Link>
           </nav>

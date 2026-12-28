@@ -77,12 +77,13 @@ describe("AppHeaderBar", () => {
     expect(screen.getByTestId("league-mode-badge")).toHaveTextContent("Dynasty");
   });
 
-  it("shows Team, League, and Scoring nav links when viewing a league", () => {
+  it("shows Team, Players, League, and Scoring nav links when viewing a league", () => {
     mockCurrentLeague(CURRENT_LEAGUE);
 
     render(<AppHeaderBar />);
 
     expect(screen.getByRole("link", { name: /team/i })).toHaveAttribute("href", "/leagues/league-1");
+    expect(screen.getByRole("link", { name: /players/i })).toHaveAttribute("href", "/leagues/league-1/players");
     expect(screen.getByRole("link", { name: /^league$/i })).toHaveAttribute("href", "/leagues/league-1/teams");
     expect(screen.getByRole("link", { name: /scoring/i })).toHaveAttribute(
       "href",

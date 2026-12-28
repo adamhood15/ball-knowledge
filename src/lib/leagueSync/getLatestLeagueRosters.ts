@@ -1,8 +1,11 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import { readRosterSnapshotPlayers, type RosterSnapshotPlayer } from "@/lib/leagueSync/rosterSnapshot";
+import { teamDisplayName } from "@/lib/leagueSync/teamDisplayName";
 
 export interface LatestTeamRoster {
   externalTeamId: string | null;
+  teamName: string;
+  syncedAt: Date;
   players: RosterSnapshotPlayer[];
 }
 
@@ -22,11 +25,17 @@ export async function getLatestLeagueRosters({
     where: { team: { leagueId } },
     orderBy: { snapshotAt: "desc" },
     distinct: ["teamId"],
-    select: { players: true, team: { select: { externalTeamId: true } } },
+    select: {
+      players: true,
+      snapshotAt: true,
+      team: { select: { externalTeamId: true, platformTeamName: true, platformDisplayName: true } },
+    },
   });
 
   return latestRosterPerTeam.map((roster) => ({
-    externalTeamId: roster.team?.externalTeamId ?? null,
+    externalTeamId: roster.team.externalTeamId,
+    teamName: teamDisplayName(roster.team),
+    syncedAt: roster.snapshotAt,
     players: readRosterSnapshotPlayers(roster.players),
   }));
 }

@@ -33,7 +33,12 @@ function fakePrisma({
       ),
     },
     roster: {
-      findMany: vi.fn(async () => latestRosterPlayersByTeam.map((players) => ({ players }))),
+      findMany: vi.fn(async () => latestRosterPlayersByTeam.map((players) => ({
+          players,
+          snapshotAt: new Date(),
+          team: { externalTeamId: "1", platformTeamName: null, platformDisplayName: null },
+        })),
+      ),
     },
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } as any;

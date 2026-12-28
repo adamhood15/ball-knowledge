@@ -1,5 +1,7 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import { readRosterSnapshotPlayers } from "@/lib/leagueSync/rosterSnapshot";
+import { teamDisplayName } from "@/lib/leagueSync/teamDisplayName";
+import { toTeamRosterPlayer } from "@/lib/leagueSync/toTeamRosterPlayer";
 import { ensurePlayersResolvable } from "@/lib/providers/league/sleeper/refreshPlayerCrosswalk";
 import type { TeamRosterPlayer } from "@/components/leagues/TeamRosterCard";
 
@@ -35,29 +37,10 @@ export async function getTeamRosterView({
   const playerByCanonicalId = new Map(players.map((player) => [player.canonicalId, player]));
 
   return {
-    teamName: team.platformTeamName ?? team.platformDisplayName ?? `Team ${team.externalTeamId}`,
+    teamName: teamDisplayName(team),
     avatarUrl: team.platformAvatarUrl,
-    players: rosterPlayers.map((rosterPlayer) => {
-      const player = playerByCanonicalId.get(rosterPlayer.canonicalPlayerId);
-      return {
-        canonicalPlayerId: rosterPlayer.canonicalPlayerId,
-        name: player?.name ?? null,
-        position: player?.position ?? null,
-        // Empty until the next player refresh for a player stored before this was tracked; his
-        // main position is always one he can start at.
-        eligiblePositions: player?.eligiblePositions.length ? player.eligiblePositions : player ? [player.position] : [],
-        nflTeam: player?.nflTeam ?? null,
-        byeWeek: player?.byeWeek ?? null,
-        injuryStatus: player?.injuryStatus ?? null,
-        // Filled in by the calling page via getRosterProjectedValues — left null here so this
-        // function stays independent of the Sleeper projections dependency and league scoring settings.
-        projectedValue: null,
-        projectedPointsPerWeek: null,
-        positionRank: null,
-        positionTier: null,
-        positionRankGroup: null,
-        rosterSlot: rosterPlayer.rosterSlot,
-      };
-    }),
+    players: rosterPlayers.map(({ canonicalPlayerId, rosterSlot }) =>
+      toTeamRosterPlayer({ canonicalPlayerId, storedPlayer: playerByCanonicalId.get(canonicalPlayerId), rosterSlot }),
+    ),
   };
 }

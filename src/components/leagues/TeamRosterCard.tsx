@@ -1,14 +1,6 @@
-import { PlayerHeadshot } from "@/components/leagues/PlayerHeadshot";
+import { PlayerCard } from "@/components/leagues/PlayerCard";
 import { getPositionColorClasses } from "@/lib/design/positionColors";
-import {
-  POSITION_TIER_BADGE_CLASSES,
-  POSITION_TIER_DESCRIPTIONS,
-  UNTIERED_BADGE_CLASSES,
-} from "@/lib/design/positionTierColors";
-import { injuryStatusBadgeLabel } from "@/lib/injuries/injuryStatusBadgeLabel";
-import { injuryStatusBadgeClasses } from "@/lib/injuries/injuryStatusBadgeStyle";
-import { FANTASY_POSITIONS, lineupSlotLabel } from "@/lib/leagueSettings/lineupSlotRegistry";
-import { playerImageUrl } from "@/lib/providers/league/sleeper/playerImageUrl";
+import { FANTASY_POSITIONS } from "@/lib/leagueSettings/lineupSlotRegistry";
 import type { PositionTier } from "@/lib/valuation/positionTiers/positionTier";
 
 export interface TeamRosterPlayer {
@@ -37,98 +29,6 @@ export interface TeamRosterPlayer {
   positionRankGroup: string | null;
   /** The league's starting slot this player fills (e.g. "QB", "FLEX"), or null if benched. */
   rosterSlot: string | null;
-}
-
-function ProjectedValueBadge({
-  projectedValue,
-  projectedPointsPerWeek,
-  position,
-  positionRank,
-  positionTier,
-  positionRankGroup,
-}: {
-  projectedValue: number;
-  projectedPointsPerWeek: number;
-  position: string | null;
-  positionRank: number | null;
-  positionTier: PositionTier | null;
-  positionRankGroup: string | null;
-}) {
-  const badgeColorClasses = positionTier ? POSITION_TIER_BADGE_CLASSES[positionTier] : UNTIERED_BADGE_CLASSES;
-  // The rank is within whichever list the player was ranked in (e.g. "IDP flex" for a flex-only
-  // defender). Shown only once the league is ranked; a bottom-tier player below every ranked player
-  // gets the list name alone rather than an invented rank number.
-  const rankingGroupName = positionRankGroup ? lineupSlotLabel(positionRankGroup) : position;
-  const positionRankLabel =
-    positionTier && rankingGroupName ? `${rankingGroupName}${positionRank ? ` #${positionRank}` : ""}` : null;
-  const accessibleDescription = [
-    `Projected value ${projectedValue.toFixed(1)}`,
-    positionRank && rankingGroupName ? `${rankingGroupName} rank ${positionRank}` : null,
-    positionTier ? POSITION_TIER_DESCRIPTIONS[positionTier] : null,
-    `${projectedPointsPerWeek.toFixed(1)} points per week`,
-  ]
-    .filter(Boolean)
-    .join(", ");
-
-  return (
-    <span
-      data-testid="player-value-score"
-      role="img"
-      aria-label={accessibleDescription}
-      title={accessibleDescription}
-      className={`flex min-w-[3.25rem] flex-shrink-0 flex-col items-center rounded-none border px-1.5 py-0.5 tabular-nums leading-tight shadow-[2px_2px_0_0_var(--color-neutral-shadow)] ${badgeColorClasses}`}
-    >
-      <span className="text-xs font-semibold">{projectedValue.toFixed(1)}</span>
-      {positionRankLabel ? <span className="text-[10px] font-medium">{positionRankLabel}</span> : null}
-    </span>
-  );
-}
-
-function PlayerRow({ player }: { player: TeamRosterPlayer }) {
-  const displayName = player.name ?? `Unknown player (${player.canonicalPlayerId})`;
-  const positionColors = getPositionColorClasses(player.position);
-  const injuryBadgeLabel = injuryStatusBadgeLabel(player.injuryStatus);
-  const teamAndByeDetail = [
-    player.nflTeam,
-    player.byeWeek != null ? `Bye ${player.byeWeek}` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
-  return (
-    <li
-      data-testid="roster-player-row"
-      className={`flex items-center gap-2 rounded-none border-2 px-2 py-1.5 shadow-[2px_2px_0_0_var(--color-neutral-shadow)] ${positionColors.background} ${positionColors.border}`}
-    >
-      <PlayerHeadshot src={playerImageUrl(player)} className="h-10! w-10!" />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <span className="flex min-w-0 items-center gap-1.5">
-          <span className="truncate text-sm text-body-text" data-testid="roster-player-name">
-            {displayName}
-          </span>
-          {injuryBadgeLabel ? (
-            <span
-              data-testid="player-injury-status"
-              className={`flex-shrink-0 rounded-none border px-1 text-[10px] font-semibold tracking-wide shadow-[2px_2px_0_0_var(--color-neutral-shadow)] ${injuryStatusBadgeClasses(player.injuryStatus)}`}
-            >
-              {injuryBadgeLabel}
-            </span>
-          ) : null}
-        </span>
-        {teamAndByeDetail ? <span className="truncate text-xs text-muted-text">{teamAndByeDetail}</span> : null}
-      </div>
-      {player.projectedValue != null && player.projectedPointsPerWeek != null ? (
-        <ProjectedValueBadge
-          projectedValue={player.projectedValue}
-          projectedPointsPerWeek={player.projectedPointsPerWeek}
-          position={player.position}
-          positionRank={player.positionRank}
-          positionTier={player.positionTier}
-          positionRankGroup={player.positionRankGroup}
-        />
-      ) : null}
-    </li>
-  );
 }
 
 const UNKNOWN_POSITION_GROUP = "Other";
@@ -180,7 +80,7 @@ function PositionGroupSection({ positionGroup }: { positionGroup: PositionGroup 
       </h3>
       <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {positionGroup.players.map((player) => (
-          <PlayerRow key={player.canonicalPlayerId} player={player} />
+          <PlayerCard key={player.canonicalPlayerId} player={player} />
         ))}
       </ul>
     </section>
