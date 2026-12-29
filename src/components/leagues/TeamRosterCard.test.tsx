@@ -36,6 +36,33 @@ describe("TeamRosterCard", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  it("explains missing ranks and colors while the league's rankings are still being built", () => {
+    const valued = { projectedValue: 60, projectedPointsPerWeek: 20 };
+    const { rerender } = render(
+      <TeamRosterCard players={[player({ canonicalPlayerId: "100", ...valued }), player({ canonicalPlayerId: "101" })]} />,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Players are still being ranked for this league. Refresh in a minute.",
+    );
+
+    rerender(
+      <TeamRosterCard
+        players={[
+          player({ canonicalPlayerId: "100", ...valued, positionTier: "elite", positionRank: 1 }),
+          // One player without a tier doesn't mean the league is unranked.
+          player({ canonicalPlayerId: "101", ...valued }),
+        ]}
+      />,
+    );
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("doesn't mention ranking when no player has a value to rank", () => {
+    render(<TeamRosterCard players={[player({ canonicalPlayerId: "100" })]} projectionsUnavailable />);
+
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
   it("groups players under a heading per position, in QB, RB, WR, TE, K, DEF order", () => {
     render(
       <TeamRosterCard

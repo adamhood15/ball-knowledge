@@ -88,6 +88,13 @@ function PositionGroupSection({ positionGroup }: { positionGroup: PositionGroup 
 }
 
 export const PROJECTIONS_UNAVAILABLE_MESSAGE = "We had an issue fetching player projections. Try again later.";
+export const RANKINGS_NOT_READY_MESSAGE = "Players are still being ranked for this league. Refresh in a minute.";
+
+/** Values show before ranks do: the league's rankings are built in the background on first view. */
+function isWaitingForRankings(players: TeamRosterPlayer[]): boolean {
+  const valuedPlayers = players.filter((player) => player.projectedValue !== null);
+  return valuedPlayers.length > 0 && valuedPlayers.every((player) => player.positionTier === null);
+}
 
 export function TeamRosterCard({
   players,
@@ -107,6 +114,14 @@ export function TeamRosterCard({
           className="rounded-none border-2 border-muted-text/30 px-3 py-2 text-sm text-body-text shadow-[2px_2px_0_0_var(--color-neutral-shadow)]"
         >
           {PROJECTIONS_UNAVAILABLE_MESSAGE}
+        </p>
+      ) : null}
+      {isWaitingForRankings(players) ? (
+        <p
+          role="status"
+          className="rounded-none border-2 border-muted-text/30 px-3 py-2 text-sm text-body-text shadow-[2px_2px_0_0_var(--color-neutral-shadow)]"
+        >
+          {RANKINGS_NOT_READY_MESSAGE}
         </p>
       ) : null}
       {positionGroups.map((positionGroup) => (
