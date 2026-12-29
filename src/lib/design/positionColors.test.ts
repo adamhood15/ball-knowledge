@@ -36,6 +36,14 @@ describe("getPositionColorClasses", () => {
     expect(uniqueTextColors.size).toBe(slots.length);
   });
 
+  it("darkens every slot's text in light mode, where the bright shades are too pale to read", () => {
+    const slots = [...FANTASY_POSITIONS, ...FLEX_LINEUP_SLOTS.map((flexSlot) => flexSlot.name), "BENCH"];
+
+    for (const slot of slots) {
+      expect(getPositionColorClasses(slot).text).toMatch(/^text-([a-z]+)-800 dark:text-\1-400$/);
+    }
+  });
+
   it("falls back to a neutral color for an unknown or null position", () => {
     const unknown = getPositionColorClasses("LS");
     const nullPosition = getPositionColorClasses(null);

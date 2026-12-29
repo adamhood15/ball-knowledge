@@ -1,5 +1,5 @@
 import { BELOW_APP_HEADER } from "@/components/layout/appHeaderHeight";
-import { PROJECTIONS_UNAVAILABLE_MESSAGE } from "@/components/leagues/TeamRosterCard";
+import { PROJECTIONS_UNAVAILABLE_MESSAGE, RANKINGS_NOT_READY_MESSAGE } from "@/components/leagues/TeamRosterCard";
 import { PlayerColumnHeadings } from "@/components/players/PlayerColumnHeadings";
 import { PlayerListTabNav } from "@/components/players/PlayerListTabNav";
 import { RosterSyncNotice } from "@/components/players/RosterSyncNotice";
@@ -53,7 +53,7 @@ export function LeaguePlayerList({
 
       {status === "rankings-not-ready" ? (
         <p role="status" className={MESSAGE_BOX_CLASSES}>
-          Players are still being ranked for this league. Refresh in a minute.
+          {RANKINGS_NOT_READY_MESSAGE}
         </p>
       ) : null}
       {status === "unavailable" ? (

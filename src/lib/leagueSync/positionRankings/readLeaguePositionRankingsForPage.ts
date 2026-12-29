@@ -1,9 +1,8 @@
 import { after } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createUpstashLeaguePositionRankingsCache } from "@/lib/leagueSync/positionRankings/leaguePositionRankingsCache";
-import { readLeaguePositionRankings } from "@/lib/leagueSync/positionRankings/readLeaguePositionRankings";
+import { readLeaguePositionRankings, type LeagueRankingsRead } from "@/lib/leagueSync/positionRankings/readLeaguePositionRankings";
 import { createLeaguePositionRankingsRefresh } from "@/lib/leagueSync/positionRankings/refreshLeaguePositionRankings";
-import type { LeaguePositionRankings } from "@/lib/valuation/positionTiers/leaguePositionRankings";
 
 /**
  * Production wiring for a roster page: reads the league's cached position rankings and, when
@@ -18,7 +17,7 @@ export async function readLeaguePositionRankingsForPage({
   leagueId: string;
   season: string;
   currentWeek: number;
-}): Promise<LeaguePositionRankings | null> {
+}): Promise<LeagueRankingsRead> {
   const refreshLeaguePositionRankings = createLeaguePositionRankingsRefresh(prisma);
   return readLeaguePositionRankings({
     leagueId,

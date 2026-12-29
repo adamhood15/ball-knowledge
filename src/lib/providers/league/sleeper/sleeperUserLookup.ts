@@ -7,11 +7,6 @@ interface SleeperUserLookupResponse {
   display_name: string;
 }
 
-interface SleeperStateResponse {
-  league_season: string;
-  week: number;
-}
-
 interface SleeperUserLeagueResponse {
   league_id: string;
   name: string;
@@ -46,26 +41,6 @@ export async function resolveSleeperUsername({
   const user = (await response.json()) as SleeperUserLookupResponse | null;
   if (!user) return null;
   return { externalUserId: user.user_id, displayName: user.display_name };
-}
-
-export async function getCurrentNflSeason({ fetchImpl = fetch }: { fetchImpl?: FetchImpl } = {}): Promise<string> {
-  const response = await fetchImpl(`${SLEEPER_API_BASE_URL}/state/nfl`);
-  if (!response.ok) {
-    throw new Error(`Sleeper API request failed: state lookup returned status ${response.status}`);
-  }
-  const state = (await response.json()) as SleeperStateResponse;
-  return state.league_season;
-}
-
-/** Sleeper reports week 0 during the off-season — getRemainingWeekNumbers already treats
- * that as "full season ahead," so no special-casing is needed here. */
-export async function getCurrentNflWeek({ fetchImpl = fetch }: { fetchImpl?: FetchImpl } = {}): Promise<number> {
-  const response = await fetchImpl(`${SLEEPER_API_BASE_URL}/state/nfl`);
-  if (!response.ok) {
-    throw new Error(`Sleeper API request failed: state lookup returned status ${response.status}`);
-  }
-  const state = (await response.json()) as SleeperStateResponse;
-  return state.week;
 }
 
 async function fetchSleeperUserLeaguesForSeason(

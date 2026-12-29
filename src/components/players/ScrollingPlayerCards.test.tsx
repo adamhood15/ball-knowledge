@@ -84,8 +84,11 @@ describe("ScrollingPlayerCards", () => {
     await waitFor(() => expect(shownNames()).toEqual(["Player 1", "Player 2"]));
     expect(fetchMock.mock.calls[0]![0]).toBe("/api/leagues/league-1/players?position=FLEX&offset=1");
 
-    act(() => reportNearEndOfList());
-    await waitFor(() => expect(shownNames()).toEqual(["Player 1", "Player 2", "Player 3"]));
+    // The list may not be watching its new end yet. A browser reports as soon as it is, so keep reporting.
+    await waitFor(() => {
+      act(() => reportNearEndOfList());
+      expect(shownNames()).toEqual(["Player 1", "Player 2", "Player 3"]);
+    });
 
     act(() => reportNearEndOfList());
     expect(fetchMock).toHaveBeenCalledTimes(2);

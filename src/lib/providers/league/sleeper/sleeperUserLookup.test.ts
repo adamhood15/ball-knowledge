@@ -1,7 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  getCurrentNflSeason,
-  getCurrentNflWeek,
   getSleeperUserLeagues,
   resolveSleeperUsername,
 } from "@/lib/providers/league/sleeper/sleeperUserLookup";
@@ -33,34 +31,6 @@ describe("resolveSleeperUsername", () => {
     const result = await resolveSleeperUsername({ username: "nobody-real", fetchImpl });
 
     expect(result).toBeNull();
-  });
-});
-
-describe("getCurrentNflSeason", () => {
-  it("returns Sleeper's reported current league season", async () => {
-    const fetchImpl = fakeFetch({ "/state/nfl": { league_season: "2026" } });
-
-    const season = await getCurrentNflSeason({ fetchImpl });
-
-    expect(season).toBe("2026");
-  });
-});
-
-describe("getCurrentNflWeek", () => {
-  it("returns Sleeper's reported current week", async () => {
-    const fetchImpl = fakeFetch({ "/state/nfl": { week: 6 } });
-
-    const week = await getCurrentNflWeek({ fetchImpl });
-
-    expect(week).toBe(6);
-  });
-
-  it("returns 0 during the off-season, when Sleeper itself reports week 0", async () => {
-    const fetchImpl = fakeFetch({ "/state/nfl": { week: 0 } });
-
-    const week = await getCurrentNflWeek({ fetchImpl });
-
-    expect(week).toBe(0);
   });
 });
 

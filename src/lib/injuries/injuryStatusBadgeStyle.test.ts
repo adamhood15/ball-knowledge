@@ -11,7 +11,7 @@ describe("injuryStatusBadgeClasses", () => {
 
   it("is solid yellow for Questionable and Doubtful, the designations where the player might play", () => {
     expect(injuryStatusBadgeClasses("Questionable")).toContain("bg-yellow-400");
-    expect(injuryStatusBadgeClasses("Questionable")).toContain("text-background");
+    expect(injuryStatusBadgeClasses("Questionable")).toContain("text-black");
     expect(injuryStatusBadgeClasses("Doubtful")).toContain("bg-yellow-400");
   });
 
@@ -22,8 +22,8 @@ describe("injuryStatusBadgeClasses", () => {
     expect(neutralClasses).toContain("border-muted-text/30");
   });
 
-  it("pairs solid red with white text and solid yellow with dark text, for legible contrast", () => {
+  it("pairs solid red with white text and solid yellow with black text, legible in dark and light mode", () => {
     expect(injuryStatusBadgeClasses("Out")).toContain("bg-red-600 text-white");
-    expect(injuryStatusBadgeClasses("Questionable")).toContain("bg-yellow-400 text-background");
+    expect(injuryStatusBadgeClasses("Questionable")).toContain("bg-yellow-400 text-black");
   });
 });

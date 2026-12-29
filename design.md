@@ -138,7 +138,7 @@ Every bordered surface in the app follows the same three rules:
 | **Position-tinted card** (trade player select) | position's own translucent bg/border + neutral shadow | shadow intensifies to that *same* position's solid color (not pink) | n/a | pink border/shadow, persistent, overriding the position border |
 
 The "square icon-button" identity color is pink by default (`IconButton`,
-used for delete/close), or the row's own position color when the button
+used for delete/close; an invisible border makes its tap area 44px), or the row's own position color when the button
 lives inside a position-tinted row (`RosterConstructionStep`'s +/− controls).
 Never go back to a fixed, unrelated color pair (the old pink-add/cyan-remove
 scheme) — see Lessons learned.
