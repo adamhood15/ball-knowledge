@@ -7,7 +7,7 @@ import { TeamRosterCard } from "@/components/leagues/TeamRosterCard";
 import { TeamCard } from "@/components/leagues/TeamCard";
 import { SelectTeamGrid } from "@/components/leagues/SelectTeamGrid";
 import { claimTeamAction } from "@/app/leagues/[leagueId]/actions";
-import { PageTitle } from "@/components/ui/PageTitle";
+import { PageContainer } from "@/components/layout/PageContainer";
 
 export default async function MyTeamPage({ params }: { params: Promise<{ leagueId: string }> }) {
   const { leagueId } = await params;
@@ -25,8 +25,8 @@ export default async function MyTeamPage({ params }: { params: Promise<{ leagueI
 
   if (!myTeam) {
     return (
-      <div className="flex flex-1 flex-col gap-6 px-4 py-10">
-        <PageTitle>Select Your Team</PageTitle>
+      <PageContainer name="Select your team">
+        <p className="text-center text-sm text-muted-text">Tap your team to get started.</p>
         <SelectTeamGrid
           leagueId={leagueId}
           teams={teams.map((team) => ({
@@ -36,7 +36,7 @@ export default async function MyTeamPage({ params }: { params: Promise<{ leagueI
           }))}
           claimTeamAction={claimTeamAction}
         />
-      </div>
+      </PageContainer>
     );
   }
 
@@ -48,13 +48,9 @@ export default async function MyTeamPage({ params }: { params: Promise<{ leagueI
   });
 
   return (
-    <div className="flex flex-1 flex-col gap-6 px-4 py-10">
-      <div className="mx-auto w-full max-w-md">
-        <TeamCard teamName={rosterView!.teamName} avatarUrl={rosterView!.avatarUrl} variant="row" isSelected />
-      </div>
-      <div className="mx-auto w-full max-w-3xl">
-        <TeamRosterCard players={players} projectionsUnavailable={projectionsUnavailable} />
-      </div>
-    </div>
+    <PageContainer name="My team">
+      <TeamCard teamName={rosterView!.teamName} avatarUrl={rosterView!.avatarUrl} variant="row" isSelected />
+      <TeamRosterCard players={players} projectionsUnavailable={projectionsUnavailable} />
+    </PageContainer>
   );
 }

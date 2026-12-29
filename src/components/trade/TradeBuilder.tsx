@@ -5,7 +5,6 @@ import { PlayerSelectCard } from "@/components/trade/PlayerSelectCard";
 import { CloseIcon } from "@/components/icons/CloseIcon";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
-import { PageTitle } from "@/components/ui/PageTitle";
 
 export interface TradeablePlayer {
   canonicalPlayerId: string;
@@ -98,7 +97,7 @@ export function TradeBuilder({
           {isProposalExpanded ? (
             <div data-testid="trade-proposal-panel" className="flex h-full flex-col gap-6 overflow-y-auto p-6">
               <div className="mx-auto flex w-full max-w-4xl items-center justify-between">
-                <PageTitle>Trade Proposal</PageTitle>
+                <h2 className="font-display text-xl text-body-text">Trade Proposal</h2>
                 <IconButton aria-label="Close" onClick={() => setIsProposalExpanded(false)}>
                   <CloseIcon className="h-3.5 w-3.5" />
                 </IconButton>

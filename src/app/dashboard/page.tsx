@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { DashboardLeagueCard } from "@/components/dashboard/DashboardLeagueCard";
 import { EmptyDashboardState } from "@/components/dashboard/EmptyDashboardState";
 import { SyncLeagueForm } from "@/components/dashboard/SyncLeagueForm";
-import { PageTitle } from "@/components/ui/PageTitle";
+import { PageContainer } from "@/components/layout/PageContainer";
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -17,12 +17,11 @@ export default async function DashboardPage() {
   });
 
   return (
-    <div className="flex flex-1 flex-col gap-6 px-4 py-10">
-      <PageTitle>Your Leagues</PageTitle>
+    <PageContainer name="Your Leagues" width="form">
       {leaguesOwnedByUser.length === 0 ? (
         <EmptyDashboardState />
       ) : (
-        <ul className="mx-auto flex w-full max-w-lg flex-col gap-3">
+        <ul className="flex flex-col gap-3">
           {leaguesOwnedByUser.map((league) => (
             <li key={league.id}>
               <DashboardLeagueCard
@@ -36,6 +35,6 @@ export default async function DashboardPage() {
         </ul>
       )}
       <SyncLeagueForm />
-    </div>
+    </PageContainer>
   );
 }

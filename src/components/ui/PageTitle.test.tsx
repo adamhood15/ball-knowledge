@@ -17,7 +17,7 @@ describe("PageTitle", () => {
     );
   });
 
-  it("is the only visible title any page uses, so sizes can't drift apart", () => {
+  it("is the only visible title any page uses, so styles can't drift apart", () => {
     const pagePaths = readdirSync(APP_DIRECTORY, { recursive: true, encoding: "utf8" }).filter((filePath) =>
       filePath.endsWith("page.tsx"),
     );
