@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { ScoringSettingsTable } from "@/components/leagues/ScoringSettingsTable";
 import { RosterConstructionTable } from "@/components/leagues/RosterConstructionTable";
+import { PageTitle } from "@/components/ui/PageTitle";
 
 export default async function LeagueSettingsPage({
   params,
@@ -15,7 +16,7 @@ export default async function LeagueSettingsPage({
   return (
     <div className="flex flex-1 flex-col gap-10 px-4 py-10">
       <div className="mx-auto w-full max-w-2xl">
-        <h1 className="font-display text-2xl text-body-text">League settings</h1>
+        <PageTitle>League settings</PageTitle>
       </div>
       <div className="mx-auto w-full max-w-2xl">
         <h2 className="mb-4 font-display text-lg text-body-text">Roster construction</h2>

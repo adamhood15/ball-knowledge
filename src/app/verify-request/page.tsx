@@ -1,4 +1,5 @@
 import { getLastDevMagicLinkUrl } from "@/lib/dev-mail";
+import { PageTitle } from "@/components/ui/PageTitle";
 
 export default function VerifyRequestPage() {
   const isDevelopment = process.env.NODE_ENV !== "production";
@@ -7,7 +8,7 @@ export default function VerifyRequestPage() {
   return (
     <div className="flex flex-1 flex-col items-center justify-center px-4 py-16">
       <div className="mx-auto flex w-full max-w-sm flex-col gap-4 rounded-lg border border-card-border/40 bg-background p-8 text-center">
-        <h2 className="font-display text-2xl text-body-text">Check your email</h2>
+        <PageTitle>Check your email</PageTitle>
         <p className="text-sm text-muted-text">
           We sent you a sign-in link. Click it to finish signing in — you can close this tab.
         </p>

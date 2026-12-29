@@ -27,6 +27,9 @@ this doc.
 | **VT323** | `--font-vt323` → `--font-accent` | `font-accent` | Small uppercase labels/eyebrows (e.g. toggle-group labels, roster-tray captions). A pixel font — keep it to short, large-enough text; it gets mushy below ~12px on real devices. |
 | **Space Grotesk** | `--font-space-grotesk` → `--font-sans` | (default, set on `<body>`) | Everything else: body copy, form labels, button text, list rows. |
 
+Heading sizes: every page title is `PageTitle` (`src/components/ui/PageTitle.tsx`, centered
+`text-2xl`), sections within a page are `text-lg`, and groups within a section are `text-base`.
+
 All three are wired up in `src/app/layout.tsx` via `next/font/google` and
 exposed as CSS custom properties, then mapped to Tailwind utilities in the
 `@theme inline` block of `globals.css`. Don't reference the Google Font names

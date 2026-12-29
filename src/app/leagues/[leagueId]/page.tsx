@@ -7,6 +7,7 @@ import { TeamRosterCard } from "@/components/leagues/TeamRosterCard";
 import { TeamCard } from "@/components/leagues/TeamCard";
 import { SelectTeamGrid } from "@/components/leagues/SelectTeamGrid";
 import { claimTeamAction } from "@/app/leagues/[leagueId]/actions";
+import { PageTitle } from "@/components/ui/PageTitle";
 
 export default async function MyTeamPage({ params }: { params: Promise<{ leagueId: string }> }) {
   const { leagueId } = await params;
@@ -25,7 +26,7 @@ export default async function MyTeamPage({ params }: { params: Promise<{ leagueI
   if (!myTeam) {
     return (
       <div className="flex flex-1 flex-col gap-6 px-4 py-10">
-        <h1 className="mx-auto font-display text-xl text-body-text">Select Your Team</h1>
+        <PageTitle>Select Your Team</PageTitle>
         <SelectTeamGrid
           leagueId={leagueId}
           teams={teams.map((team) => ({
