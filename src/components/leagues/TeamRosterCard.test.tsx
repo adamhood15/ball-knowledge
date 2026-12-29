@@ -158,6 +158,12 @@ describe("TeamRosterCard", () => {
     expect(row).not.toHaveTextContent("Bye");
   });
 
+  it("adds no padding of its own, so cards are as wide as on the Players page", () => {
+    render(<TeamRosterCard players={[]} />);
+
+    expect(screen.getByTestId("roster-card").className).not.toMatch(/\bp[xy]?-\d/);
+  });
+
   it("shows a player headshot", () => {
     render(<TeamRosterCard players={[player({ canonicalPlayerId: "100" })]} />);
 
