@@ -9,11 +9,8 @@ import { checkLeagueLineups } from "@/lib/leagueSync/checkLeagueLineups";
 import { syncSleeperLeague } from "@/lib/leagueSync/syncSleeperLeague";
 import { refreshSleeperPlayerCrosswalkIfStale } from "@/lib/providers/league/sleeper/refreshPlayerCrosswalk";
 import { createUpstashPlayerCrosswalkClock } from "@/lib/providers/league/sleeper/playerCrosswalkClock";
-import {
-  getCurrentNflSeason,
-  getSleeperUserLeagues,
-  resolveSleeperUsername,
-} from "@/lib/providers/league/sleeper/sleeperUserLookup";
+import { getCurrentNflState } from "@/lib/providers/league/sleeper/nflState";
+import { getSleeperUserLeagues, resolveSleeperUsername } from "@/lib/providers/league/sleeper/sleeperUserLookup";
 import { linkPlatformAccountOrDetectConflict } from "@/lib/auth/linkedCredentials";
 
 export interface LookupSleeperLeaguesState {
@@ -62,7 +59,7 @@ export async function lookupSleeperLeaguesAction(
       };
     }
 
-    const season = await getCurrentNflSeason();
+    const { season } = await getCurrentNflState();
     const leagues = await getSleeperUserLeagues({ externalUserId: resolvedUser.externalUserId, season });
 
     return {

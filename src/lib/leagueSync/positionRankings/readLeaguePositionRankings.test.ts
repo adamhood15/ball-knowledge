@@ -21,7 +21,7 @@ function cacheReturning(entry: Awaited<ReturnType<LeaguePositionRankingsCache["g
 
 async function readWith(cache: LeaguePositionRankingsCache) {
   const scheduleBackgroundRefresh = vi.fn();
-  const rankings = await readLeaguePositionRankings({
+  const rankingsRead = await readLeaguePositionRankings({
     leagueId: "league-1",
     season: "2026",
     currentWeek: 16,
@@ -29,39 +29,39 @@ async function readWith(cache: LeaguePositionRankingsCache) {
     scheduleBackgroundRefresh,
     nowUnixSeconds: () => NOW_UNIX_SECONDS,
   });
-  return { rankings, scheduleBackgroundRefresh };
+  return { rankingsRead, scheduleBackgroundRefresh };
 }
 
 describe("readLeaguePositionRankings", () => {
   it("returns fresh cached rankings without scheduling a refresh", async () => {
-    const { rankings, scheduleBackgroundRefresh } = await readWith(
+    const { rankingsRead, scheduleBackgroundRefresh } = await readWith(
       cacheReturning({ rankings: RANKINGS, computedAtUnixSeconds: NOW_UNIX_SECONDS - 60 }),
     );
 
-    expect(rankings).toEqual(RANKINGS);
+    expect(rankingsRead).toEqual({ status: "ready", rankings: RANKINGS });
     expect(scheduleBackgroundRefresh).not.toHaveBeenCalled();
   });
 
   it("still returns stale rankings so badges stay colored, but schedules a background refresh", async () => {
-    const { rankings, scheduleBackgroundRefresh } = await readWith(
+    const { rankingsRead, scheduleBackgroundRefresh } = await readWith(
       cacheReturning({
         rankings: RANKINGS,
         computedAtUnixSeconds: NOW_UNIX_SECONDS - POSITION_RANKINGS_FRESH_FOR_SECONDS - 1,
       }),
     );
 
-    expect(rankings).toEqual(RANKINGS);
+    expect(rankingsRead).toEqual({ status: "ready", rankings: RANKINGS });
     expect(scheduleBackgroundRefresh).toHaveBeenCalledOnce();
   });
 
   it("returns nothing and schedules a background refresh when the league has never been ranked this week", async () => {
-    const { rankings, scheduleBackgroundRefresh } = await readWith(cacheReturning(null));
+    const { rankingsRead, scheduleBackgroundRefresh } = await readWith(cacheReturning(null));
 
-    expect(rankings).toBeNull();
+    expect(rankingsRead).toEqual({ status: "building", rankings: null });
     expect(scheduleBackgroundRefresh).toHaveBeenCalledOnce();
   });
 
-  it("never blocks the page on a cache failure: returns nothing and logs", async () => {
+  it("never blocks the page on a cache failure: says rankings are unavailable, not that they're being built", async () => {
     const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const failingCache: LeaguePositionRankingsCache = {
       get: vi.fn(async () => {
@@ -71,9 +71,9 @@ describe("readLeaguePositionRankings", () => {
       tryAcquireRefreshLock: vi.fn(),
     };
 
-    const { rankings } = await readWith(failingCache);
+    const { rankingsRead } = await readWith(failingCache);
 
-    expect(rankings).toBeNull();
+    expect(rankingsRead).toEqual({ status: "unavailable", rankings: null });
     expect(consoleErrorSpy).toHaveBeenCalled();
     consoleErrorSpy.mockRestore();
   });

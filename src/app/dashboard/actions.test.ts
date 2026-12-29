@@ -7,7 +7,7 @@ const syncSleeperLeagueMock = vi.hoisted(() => vi.fn());
 const refreshCrosswalkMock = vi.hoisted(() => vi.fn());
 const checkLeagueLineupsMock = vi.hoisted(() => vi.fn());
 const resolveSleeperUsernameMock = vi.hoisted(() => vi.fn());
-const getCurrentNflSeasonMock = vi.hoisted(() => vi.fn());
+const getCurrentNflStateMock = vi.hoisted(() => vi.fn());
 const getSleeperUserLeaguesMock = vi.hoisted(() => vi.fn());
 const linkPlatformAccountOrDetectConflictMock = vi.hoisted(() => vi.fn());
 
@@ -27,9 +27,9 @@ vi.mock("@/lib/providers/league/sleeper/SleeperProvider", () => ({
 }));
 vi.mock("@/lib/providers/league/sleeper/sleeperUserLookup", () => ({
   resolveSleeperUsername: resolveSleeperUsernameMock,
-  getCurrentNflSeason: getCurrentNflSeasonMock,
   getSleeperUserLeagues: getSleeperUserLeaguesMock,
 }));
+vi.mock("@/lib/providers/league/sleeper/nflState", () => ({ getCurrentNflState: getCurrentNflStateMock }));
 vi.mock("@/lib/auth/linkedCredentials", () => ({
   linkPlatformAccountOrDetectConflict: linkPlatformAccountOrDetectConflictMock,
 }));
@@ -48,7 +48,7 @@ describe("lookupSleeperLeaguesAction", () => {
     authMock.mockReset();
     redirectMock.mockReset();
     resolveSleeperUsernameMock.mockReset();
-    getCurrentNflSeasonMock.mockReset();
+    getCurrentNflStateMock.mockReset();
     getSleeperUserLeaguesMock.mockReset();
     linkPlatformAccountOrDetectConflictMock.mockReset().mockResolvedValue({ status: "linked" });
   });
@@ -84,7 +84,7 @@ describe("lookupSleeperLeaguesAction", () => {
   it("returns the resolved user's leagues for the current season on success", async () => {
     authMock.mockResolvedValue({ user: { id: "user-1" } });
     resolveSleeperUsernameMock.mockResolvedValue({ externalUserId: "12345", displayName: "Mahomes15" });
-    getCurrentNflSeasonMock.mockResolvedValue("2026");
+    getCurrentNflStateMock.mockResolvedValue({ season: "2026", week: 17 });
     getSleeperUserLeaguesMock.mockResolvedValue([{ externalLeagueId: "111", name: "League A" }]);
 
     const result = await lookupSleeperLeaguesAction({ error: null, result: null }, formDataWith("mahomes15"));
@@ -115,7 +115,7 @@ describe("lookupSleeperLeaguesAction", () => {
   it("claims the resolved Sleeper identity for the signed-in account on first lookup", async () => {
     authMock.mockResolvedValue({ user: { id: "user-1" } });
     resolveSleeperUsernameMock.mockResolvedValue({ externalUserId: "12345", displayName: "Mahomes15" });
-    getCurrentNflSeasonMock.mockResolvedValue("2026");
+    getCurrentNflStateMock.mockResolvedValue({ season: "2026", week: 17 });
     getSleeperUserLeaguesMock.mockResolvedValue([]);
 
     await lookupSleeperLeaguesAction({ error: null, result: null }, formDataWith("mahomes15"));
