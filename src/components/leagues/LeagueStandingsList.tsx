@@ -82,7 +82,7 @@ export function LeagueStandingsList({
           )}
           <span className="flex min-w-0 flex-col">
             <span className="truncate text-sm text-body-text">{team.teamName}</span>
-            <span className="truncate text-xs text-muted-text sm:hidden">
+            <span className="text-xs text-muted-text sm:hidden">
               {`PF ${formatPoints(team.pointsFor)} · PA ${formatPoints(team.pointsAgainst)}`}
             </span>
           </span>

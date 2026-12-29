@@ -101,6 +101,8 @@ describe("LeagueStandingsList", () => {
     );
 
     expect(screen.getByText("PF 599.08 · PA 614.68")).toHaveClass("sm:hidden");
+    // Wraps when it has to: a number cut short would read as a different score.
+    expect(screen.getByText("PF 599.08 · PA 614.68")).not.toHaveClass("truncate");
     for (const wideScreenOnlyText of ["PF", "PA", "599.08", "614.68"]) {
       expect(screen.getByText(wideScreenOnlyText)).toHaveClass("hidden", "sm:block");
     }
