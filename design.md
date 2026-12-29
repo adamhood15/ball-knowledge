@@ -174,15 +174,14 @@ instead of a fixed pink. Quiet outline at rest, solid position-color fill +
 shadow on hover. This replaced an earlier version that used a fixed
 pink-remove / cyan-add pair — see Lessons learned for why that was rejected.
 
-### Trade player select cards (`PlayerSelectCard.tsx`)
+### Tappable player cards (`PlayerCard.tsx` with `selection`)
 
-Rest state keeps each player's position-tinted background/border (from
-`getPositionColorClasses`) plus the standard neutral rest shadow. Hovering
-intensifies the shadow to *that same position's* solid color
-(`colors.hoverShadow`) rather than a generic pink — hovering a QB card glows
-red, not pink, so the position identity never gets washed out. Selecting a
-card overrides the frame to pink border + pink shadow, persistent — pink
-always means "this is chosen," regardless of what color the card was at rest.
+The league trade page uses the same card as the team and Players pages, made
+tappable. At rest it looks the same. Hovering intensifies the shadow to the
+player's own position color rather than a generic pink, so the position
+identity never gets washed out. Selecting a card overrides the frame to pink
+border + pink shadow, persistent. Pink always means "this is chosen,"
+regardless of what color the card was at rest.
 
 ### Trade FAB (`BottomNavBar.tsx`)
 

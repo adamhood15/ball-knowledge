@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { attachProjectedValuesToRoster } from "@/lib/leagueSync/attachProjectedValuesToRoster";
 import { getTeamRosterView } from "@/lib/leagueSync/getTeamRosterView";
 import { TradeBuilder } from "@/components/trade/TradeBuilder";
 
@@ -28,10 +29,15 @@ export default async function TradeBuilderPage({
     notFound();
   }
 
+  const [myRoster, opponentRoster] = await Promise.all([
+    attachProjectedValuesToRoster({ leagueId, prisma, players: myRosterView.players }),
+    attachProjectedValuesToRoster({ leagueId, prisma, players: opponentRosterView.players }),
+  ]);
+
   return (
     <TradeBuilder
-      myTeam={{ teamName: myRosterView.teamName, players: myRosterView.players }}
-      opponentTeam={{ teamName: opponentRosterView.teamName, players: opponentRosterView.players }}
+      myTeam={{ teamName: myRosterView.teamName, ...myRoster }}
+      opponentTeam={{ teamName: opponentRosterView.teamName, ...opponentRoster }}
     />
   );
 }
