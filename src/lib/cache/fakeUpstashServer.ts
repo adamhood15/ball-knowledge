@@ -5,6 +5,7 @@
 export function createFakeUpstashServer() {
   const strings = new Map<string, string>();
   const hashes = new Map<string, Map<string, string>>();
+  const lists = new Map<string, string[]>();
   const commands: string[][] = [];
 
   function run([name, key, ...args]: string[]): unknown {
@@ -20,7 +21,7 @@ export function createFakeUpstashServer() {
         return total;
       }
       case "del":
-        return Number(strings.delete(key) || hashes.delete(key));
+        return Number(strings.delete(key) || hashes.delete(key) || lists.delete(key));
       case "hset": {
         const hash = hashes.get(key) ?? new Map<string, string>();
         for (let index = 0; index < args.length; index += 2) hash.set(args[index], args[index + 1]);
@@ -29,6 +30,15 @@ export function createFakeUpstashServer() {
       }
       case "hmget":
         return args.map((field) => hashes.get(key)?.get(field) ?? null);
+      case "rpush": {
+        const list = [...(lists.get(key) ?? []), ...args];
+        lists.set(key, list);
+        return list.length;
+      }
+      case "lrange":
+        return (lists.get(key) ?? []).slice(Number(args[0]), Number(args[1]) + 1);
+      case "llen":
+        return lists.get(key)?.length ?? 0;
       case "expire":
       case "expireat":
         return 1;
