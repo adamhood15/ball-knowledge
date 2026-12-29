@@ -14,7 +14,11 @@ export interface LeagueStandingsTeam {
   waiverPosition: number | null;
 }
 
-const ROW_GRID_CLASSES = "grid grid-cols-[2rem_2.5rem_1fr_4.5rem_3.5rem_3.5rem] items-center gap-2";
+// Points for and against get their own columns only where there's room; on phones they sit under the
+// team name.
+const ROW_GRID_CLASSES =
+  "grid grid-cols-[2rem_2rem_minmax(0,1fr)_4rem] items-center gap-2 sm:grid-cols-[2rem_2rem_minmax(0,1fr)_4.5rem_4rem_4rem]";
+const WIDE_SCREEN_COLUMN_CLASSES = "hidden text-right sm:block";
 
 // Whole numbers (including zero) show with no decimal places; anything else rounds to 2.
 function formatPoints(points: number): string {
@@ -52,14 +56,14 @@ export function LeagueStandingsList({
   const rankedTeams = [...teams].sort(sortByStandings);
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-2">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-2">
       <div className={`${ROW_GRID_CLASSES} px-3 text-xs uppercase tracking-wide text-muted-text`}>
         <span>Rank</span>
         <span />
         <span>Team</span>
         <span className="text-right">Record</span>
-        <span className="text-right">PF</span>
-        <span className="text-right">PA</span>
+        <span className={WIDE_SCREEN_COLUMN_CLASSES}>PF</span>
+        <span className={WIDE_SCREEN_COLUMN_CLASSES}>PA</span>
       </div>
       {rankedTeams.map((team, index) => (
         <Link
@@ -76,12 +80,19 @@ export function LeagueStandingsList({
           ) : (
             <div className="h-8 w-8 rounded-full bg-card-border/20" />
           )}
-          <span className="truncate text-sm text-body-text">{team.teamName}</span>
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate text-sm text-body-text">{team.teamName}</span>
+            <span className="truncate text-xs text-muted-text sm:hidden">
+              {`PF ${formatPoints(team.pointsFor)} · PA ${formatPoints(team.pointsAgainst)}`}
+            </span>
+          </span>
           <span className="text-right text-sm text-body-text">
             {team.wins}-{team.losses}-{team.ties}
           </span>
-          <span className="text-right text-xs text-muted-text">{formatPoints(team.pointsFor)}</span>
-          <span className="text-right text-xs text-muted-text">{formatPoints(team.pointsAgainst)}</span>
+          <span className={`${WIDE_SCREEN_COLUMN_CLASSES} text-xs text-muted-text`}>{formatPoints(team.pointsFor)}</span>
+          <span className={`${WIDE_SCREEN_COLUMN_CLASSES} text-xs text-muted-text`}>
+            {formatPoints(team.pointsAgainst)}
+          </span>
         </Link>
       ))}
     </div>

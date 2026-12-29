@@ -92,6 +92,20 @@ describe("LeagueStandingsList", () => {
     expect(row).toHaveTextContent("1180.32");
   });
 
+  it("moves points for and against under the team name on phones, so the name has room", () => {
+    render(
+      <LeagueStandingsList
+        leagueId="league-1"
+        teams={[team({ teamName: "Puka me? Puka you!", pointsFor: 599.08, pointsAgainst: 614.68 })]}
+      />,
+    );
+
+    expect(screen.getByText("PF 599.08 · PA 614.68")).toHaveClass("sm:hidden");
+    for (const wideScreenOnlyText of ["PF", "PA", "599.08", "614.68"]) {
+      expect(screen.getByText(wideScreenOnlyText)).toHaveClass("hidden", "sm:block");
+    }
+  });
+
   it("formats a zero points value as '0', not '0.00'", () => {
     render(<LeagueStandingsList leagueId="league-1" teams={[team({ pointsFor: 0, pointsAgainst: 0 })]} />);
 
