@@ -11,7 +11,7 @@ import { readLeaguePositionRankingsForPage } from "@/lib/leagueSync/positionRank
 import { toTeamRosterPlayer } from "@/lib/leagueSync/toTeamRosterPlayer";
 import { valueAndRankPlayers } from "@/lib/leagueSync/valueAndRankPlayers";
 import { ensurePlayersResolvable } from "@/lib/providers/league/sleeper/refreshPlayerCrosswalk";
-import { getCurrentNflSeason, getCurrentNflWeek } from "@/lib/providers/league/sleeper/sleeperUserLookup";
+import { getCurrentNflState } from "@/lib/providers/league/sleeper/nflState";
 import { ALL_PLAYERS_LIST } from "@/lib/valuation/positionTiers/leaguePositionRankings";
 
 /** Small enough to value quickly: each player costs a projection read per remaining week. */
@@ -60,7 +60,7 @@ export async function getLeaguePlayerList({
   const emptyList = { tabs, selectedTab, players: [], nextOffset: null, rostersSyncedAt: null, hasEveryRoster: false };
 
   try {
-    const [currentWeek, season] = await Promise.all([getCurrentNflWeek(), getCurrentNflSeason()]);
+    const { week: currentWeek, season } = await getCurrentNflState();
     const [rankingsRead, { playerIds, totalCount }] = await Promise.all([
       readLeaguePositionRankingsForPage({ leagueId, season, currentWeek }),
       createUpstashLeaguePlayerOrderCache().getPage(

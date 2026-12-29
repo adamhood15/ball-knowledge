@@ -4,15 +4,13 @@ import type { TeamRosterPlayer } from "@/components/leagues/TeamRosterCard";
 import type { LeagueRankingsRead } from "@/lib/leagueSync/positionRankings/readLeaguePositionRankings";
 
 const getRosterProjectedValuesMock = vi.hoisted(() => vi.fn());
-const getCurrentNflWeekMock = vi.hoisted(() => vi.fn());
-const getCurrentNflSeasonMock = vi.hoisted(() => vi.fn());
+const getCurrentNflStateMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/valuation/getRosterProjectedValues", () => ({
   getRosterProjectedValues: getRosterProjectedValuesMock,
 }));
-vi.mock("@/lib/providers/league/sleeper/sleeperUserLookup", () => ({
-  getCurrentNflWeek: getCurrentNflWeekMock,
-  getCurrentNflSeason: getCurrentNflSeasonMock,
+vi.mock("@/lib/providers/league/sleeper/nflState", () => ({
+  getCurrentNflState: getCurrentNflStateMock,
 }));
 // Real network/Redis client composition — never constructed for real in this unit test.
 vi.mock("@/lib/projections/CachedPlayerProjectionsLookup", () => ({
@@ -56,8 +54,7 @@ function fakePrisma(scoringSettings: Record<string, number> | null = {}): Pick<P
 
 describe("attachProjectedValuesToRoster", () => {
   it("attaches the resolved projected value and points per week to each matching player", async () => {
-    getCurrentNflWeekMock.mockResolvedValue(6);
-    getCurrentNflSeasonMock.mockResolvedValue("2026");
+    getCurrentNflStateMock.mockResolvedValue({ season: "2026", week: 6 });
     getRosterProjectedValuesMock.mockResolvedValue(
       new Map([["1", { projectedValue: 123.4, projectedPointsPerWeek: 10.28 }]]),
     );
@@ -74,8 +71,7 @@ describe("attachProjectedValuesToRoster", () => {
   });
 
   it("leaves projectedValue null for a player with no resolved value", async () => {
-    getCurrentNflWeekMock.mockResolvedValue(6);
-    getCurrentNflSeasonMock.mockResolvedValue("2026");
+    getCurrentNflStateMock.mockResolvedValue({ season: "2026", week: 6 });
     getRosterProjectedValuesMock.mockResolvedValue(new Map());
 
     const result = await attachProjectedValuesToRoster({
@@ -91,8 +87,7 @@ describe("attachProjectedValuesToRoster", () => {
   });
 
   it("returns the original players unchanged and flags projections as unavailable if resolving them throws", async () => {
-    getCurrentNflWeekMock.mockResolvedValue(6);
-    getCurrentNflSeasonMock.mockResolvedValue("2026");
+    getCurrentNflStateMock.mockResolvedValue({ season: "2026", week: 6 });
     getRosterProjectedValuesMock.mockRejectedValue(new Error("boom"));
     const originalPlayers = [fakePlayer({ canonicalPlayerId: "1" })];
 
@@ -107,8 +102,7 @@ describe("attachProjectedValuesToRoster", () => {
   });
 
   it("flags projections as unavailable if looking up the current NFL week throws", async () => {
-    getCurrentNflWeekMock.mockRejectedValue(new Error("Sleeper state lookup failed"));
-    getCurrentNflSeasonMock.mockResolvedValue("2026");
+    getCurrentNflStateMock.mockRejectedValue(new Error("Sleeper state lookup failed"));
 
     const result = await attachProjectedValuesToRoster({
       leagueId: "league-1",
@@ -120,8 +114,7 @@ describe("attachProjectedValuesToRoster", () => {
   });
 
   it("treats a league with no scoring settings configured as an empty settings object", async () => {
-    getCurrentNflWeekMock.mockResolvedValue(6);
-    getCurrentNflSeasonMock.mockResolvedValue("2026");
+    getCurrentNflStateMock.mockResolvedValue({ season: "2026", week: 6 });
     getRosterProjectedValuesMock.mockResolvedValue(new Map());
 
     await attachProjectedValuesToRoster({
@@ -135,8 +128,7 @@ describe("attachProjectedValuesToRoster", () => {
 
   describe("position rank and tier", () => {
     it("places each valued player within the league's rankings for their position", async () => {
-      getCurrentNflWeekMock.mockResolvedValue(16);
-      getCurrentNflSeasonMock.mockResolvedValue("2026");
+      getCurrentNflStateMock.mockResolvedValue({ season: "2026", week: 16 });
       getRosterProjectedValuesMock.mockResolvedValue(
         new Map([
           ["qb-elite", { projectedValue: 75, projectedPointsPerWeek: 25 }],
@@ -178,8 +170,7 @@ describe("attachProjectedValuesToRoster", () => {
     });
 
     it("still shows every value, just without rank or tier, before the league has been ranked", async () => {
-      getCurrentNflWeekMock.mockResolvedValue(16);
-      getCurrentNflSeasonMock.mockResolvedValue("2026");
+      getCurrentNflStateMock.mockResolvedValue({ season: "2026", week: 16 });
       getRosterProjectedValuesMock.mockResolvedValue(
         new Map([["1", { projectedValue: 75, projectedPointsPerWeek: 25 }]]),
       );

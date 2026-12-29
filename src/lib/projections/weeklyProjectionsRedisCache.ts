@@ -1,4 +1,4 @@
-import { Redis } from "@upstash/redis";
+import { getRedis, type Redis } from "@/lib/cache/redisClient";
 import type { WeeklyPlayerProjection } from "@/lib/projections/ProjectionsProvider";
 import type { WeeklyProjectionsCache } from "@/lib/projections/CachedPlayerProjectionsLookup";
 
@@ -14,72 +14,59 @@ const WEEKLY_PROJECTIONS_TTL_SECONDS = 6 * 60 * 60;
 // players (DL/LB/DB) — a v2 week marked "fully populated" without them would read every IDP as
 // having no projection. v4: positions come from Sleeper's `fantasy_positions`, which adds fullbacks
 // (as RB); a v3 week would read every fullback as having no projection. v5: adds eligiblePositions.
-const CACHE_SHAPE_VERSION = "v5";
+// v6: one hash per week instead of one key per player.
+const CACHE_SHAPE_VERSION = "v6";
 
-// Upstash's free/pay-as-you-go plans cap a single request at 10MB; one league-wide week's worth
-// of small per-player entries comfortably fits in one pipeline, but batching keeps this safe if
-// the player pool grows (and avoids one enormous request either way).
-const POPULATE_BATCH_SIZE = 300;
+// About 200KB per command, well under Upstash's 10MB limit on one request for the whole week.
+const PLAYERS_PER_WRITE = 1000;
 
-function populatedMarkerKey(season: string, week: number): string {
-  return `projections:sleeper:${CACHE_SHAPE_VERSION}:populated:${season}:${week}`;
+// Always present in a stored week. Player IDs are numbers or team codes, so none can match it.
+const POPULATED_FIELD = "is-populated";
+
+function weekKey(season: string, week: number): string {
+  return `projections:sleeper:${CACHE_SHAPE_VERSION}:${season}:${week}`;
 }
 
-function playerKey(season: string, week: number, externalPlayerId: string): string {
-  return `projections:sleeper:${CACHE_SHAPE_VERSION}:${season}:${week}:${externalPlayerId}`;
-}
-
-export function createUpstashWeeklyProjectionsCache(): WeeklyProjectionsCache {
-  const redis = Redis.fromEnv();
-
+/**
+ * Each week is one hash, with a field per player. Upstash bills by the command, and one command can
+ * write a thousand fields: storing a week costs about a dozen, where a key per player cost 7,661.
+ * Reading still transfers only the players asked for.
+ */
+export function createUpstashWeeklyProjectionsCache(redis: Redis = getRedis()): WeeklyProjectionsCache {
   return {
     async getPlayersIfPopulated(season, week, externalPlayerIds) {
-      // One MGET for the populated marker plus every requested player key — one round trip
-      // instead of a separate "is this populated" GET followed by a separate player MGET.
-      const marker = populatedMarkerKey(season, week);
-      const playerKeys = externalPlayerIds.map((id) => playerKey(season, week, id));
-      const [markerValue, ...playerValues] = await redis.mget<[unknown, ...(WeeklyPlayerProjection | null)[]]>(
-        marker,
-        ...playerKeys,
+      const storedFields = await redis.hmget<Record<string, WeeklyPlayerProjection | string | null>>(
+        weekKey(season, week),
+        POPULATED_FIELD,
+        ...externalPlayerIds,
       );
-      if (!markerValue) return null;
+      if (!storedFields?.[POPULATED_FIELD]) return null;
 
       const found = new Map<string, WeeklyPlayerProjection>();
-      playerValues.forEach((projection, index) => {
-        if (projection) found.set(externalPlayerIds[index], projection);
-      });
+      for (const externalPlayerId of externalPlayerIds) {
+        const projection = storedFields[externalPlayerId];
+        if (projection) found.set(externalPlayerId, projection as WeeklyPlayerProjection);
+      }
       return found;
     },
 
     async populateWeek(season, week, projections) {
-      // A single absolute expiry computed up front, reused for every player key and the marker,
-      // so they all expire at exactly the same instant regardless of how long the batched writes
-      // below take — an `ex:` (relative) TTL on each write would stamp every key from its own
-      // write time, letting the marker (written last) outlive the player keys (written first) by
-      // however long populateWeek took, making an already-expired player look like "populated but
-      // genuinely has no projection" instead of "needs a refetch."
-      const expiresAtUnixSeconds = Math.floor(Date.now() / 1000) + WEEKLY_PROJECTIONS_TTL_SECONDS;
-
-      const batches: WeeklyPlayerProjection[][] = [];
-      for (let batchStart = 0; batchStart < projections.length; batchStart += POPULATE_BATCH_SIZE) {
-        batches.push(projections.slice(batchStart, batchStart + POPULATE_BATCH_SIZE));
+      const key = weekKey(season, week);
+      // One transaction, so a page never reads a half-stored week and mistakes a player who isn't
+      // written yet for one without a projection.
+      const transaction = redis.multi();
+      transaction.del(key);
+      for (let writeStart = 0; writeStart < projections.length; writeStart += PLAYERS_PER_WRITE) {
+        const projectionByPlayerId = Object.fromEntries(
+          projections
+            .slice(writeStart, writeStart + PLAYERS_PER_WRITE)
+            .map((projection) => [projection.externalPlayerId, projection]),
+        );
+        transaction.hset(key, projectionByPlayerId);
       }
-
-      // Batches are independent pipelines (different key sets) — running them concurrently
-      // instead of one-at-a-time cuts this cold-path wait from N round trips to ~1.
-      await Promise.all(
-        batches.map((batch) => {
-          const pipeline = redis.pipeline();
-          for (const projection of batch) {
-            pipeline.set(playerKey(season, week, projection.externalPlayerId), projection, {
-              exat: expiresAtUnixSeconds,
-            });
-          }
-          return pipeline.exec();
-        }),
-      );
-
-      await redis.set(populatedMarkerKey(season, week), "1", { exat: expiresAtUnixSeconds });
+      transaction.hset(key, { [POPULATED_FIELD]: "yes" });
+      transaction.expire(key, WEEKLY_PROJECTIONS_TTL_SECONDS);
+      await transaction.exec();
     },
   };
 }

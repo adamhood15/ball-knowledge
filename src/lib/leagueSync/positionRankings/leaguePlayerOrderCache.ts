@@ -1,4 +1,4 @@
-import { Redis } from "@upstash/redis";
+import { getRedis } from "@/lib/cache/redisClient";
 
 export interface PlayerOrderPage {
   playerIds: string[];
@@ -27,14 +27,15 @@ export interface LeaguePlayerOrderCache {
 // A day longer than the rankings entry, so a page that finds rankings always finds the order too.
 const PLAYER_ORDER_TTL_SECONDS = 8 * 24 * 60 * 60;
 const CACHE_SHAPE_VERSION = "v1";
-const PLAYER_IDS_PER_WRITE = 1000;
+// Every list goes in one Redis request, so this also keeps a refresh within its command limit.
+const PLAYER_IDS_PER_WRITE = 10_000;
 
 function playerOrderKey(leagueId: string, season: string, week: number, listName: string): string {
   return `player-order:${CACHE_SHAPE_VERSION}:${leagueId}:${season}:${week}:${listName}`;
 }
 
 export function createUpstashLeaguePlayerOrderCache(): LeaguePlayerOrderCache {
-  const redis = Redis.fromEnv();
+  const redis = getRedis();
 
   return {
     async getPage(leagueId, season, week, listName, offset, limit) {

@@ -1,4 +1,4 @@
-import { Redis } from "@upstash/redis";
+import { getRedis } from "@/lib/cache/redisClient";
 
 const PLAYER_CROSSWALK_STALE_AFTER_HOURS = 24;
 const LAST_REFRESHED_AT_REDIS_KEY = "sleeper:player-crosswalk:last-refreshed-at";
@@ -15,7 +15,7 @@ export function isPlayerCrosswalkStale(lastRefreshedAt: Date | null, now: Date):
 }
 
 export function createUpstashPlayerCrosswalkClock(): PlayerCrosswalkClock {
-  const redis = Redis.fromEnv();
+  const redis = getRedis();
   return {
     async getLastRefreshedAt() {
       const isoString = await redis.get<string>(LAST_REFRESHED_AT_REDIS_KEY);
