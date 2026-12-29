@@ -61,7 +61,7 @@ export async function getLeaguePlayerList({
 
   try {
     const [currentWeek, season] = await Promise.all([getCurrentNflWeek(), getCurrentNflSeason()]);
-    const [rankings, { playerIds, totalCount }] = await Promise.all([
+    const [rankingsRead, { playerIds, totalCount }] = await Promise.all([
       readLeaguePositionRankingsForPage({ leagueId, season, currentWeek }),
       createUpstashLeaguePlayerOrderCache().getPage(
         leagueId,
@@ -72,7 +72,8 @@ export async function getLeaguePlayerList({
         PLAYERS_PER_BATCH,
       ),
     ]);
-    if (!rankings) return { ...emptyList, status: "rankings-not-ready" };
+    if (rankingsRead.status === "unavailable") return { ...emptyList, status: "unavailable" };
+    if (rankingsRead.status === "building") return { ...emptyList, status: "rankings-not-ready" };
     if (totalCount === 0) {
       console.warn(`[getLeaguePlayerList] League ${leagueId} has rankings but no player order for ${selectedTab.name}.`);
       return { ...emptyList, status: "rankings-not-ready" };
@@ -91,7 +92,7 @@ export async function getLeaguePlayerList({
       scoringSettings: (league.scoringSettings as Record<string, number> | null) ?? {},
       season,
       currentWeek,
-      rankings,
+      rankings: rankingsRead.rankings,
       rankingSlot: selectedTab.name === ALL_PLAYERS_LIST ? null : selectedTab.name,
     });
 

@@ -36,30 +36,30 @@ describe("TeamRosterCard", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("explains missing ranks and colors while the league's rankings are still being built", () => {
-    const valued = { projectedValue: 60, projectedPointsPerWeek: 20 };
-    const { rerender } = render(
-      <TeamRosterCard players={[player({ canonicalPlayerId: "100", ...valued }), player({ canonicalPlayerId: "101" })]} />,
-    );
+  it("explains missing ranks: still being built, or unavailable", () => {
+    const players = [player({ canonicalPlayerId: "100", projectedValue: 60, projectedPointsPerWeek: 20 })];
+    const { rerender } = render(<TeamRosterCard players={players} rankingsStatus="building" />);
     expect(screen.getByRole("status")).toHaveTextContent(
       "Players are still being ranked for this league. Refresh in a minute.",
     );
 
-    rerender(
-      <TeamRosterCard
-        players={[
-          player({ canonicalPlayerId: "100", ...valued, positionTier: "elite", positionRank: 1 }),
-          // One player without a tier doesn't mean the league is unranked.
-          player({ canonicalPlayerId: "101", ...valued }),
-        ]}
-      />,
-    );
+    rerender(<TeamRosterCard players={players} rankingsStatus="unavailable" />);
+    expect(screen.getByRole("status")).toHaveTextContent("Player ranks aren't available right now. Try again later.");
+
+    rerender(<TeamRosterCard players={players} rankingsStatus="ready" />);
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
-  it("doesn't mention ranking when no player has a value to rank", () => {
-    render(<TeamRosterCard players={[player({ canonicalPlayerId: "100" })]} projectionsUnavailable />);
+  it("shows only the projections error when both are missing", () => {
+    render(
+      <TeamRosterCard
+        players={[player({ canonicalPlayerId: "100" })]}
+        projectionsUnavailable
+        rankingsStatus="unavailable"
+      />,
+    );
 
+    expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
