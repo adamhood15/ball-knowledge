@@ -45,7 +45,7 @@ export function TradeAssetColumn({
             data-testid="trade-asset-card"
             className="flex items-center gap-3 rounded-none border-2 border-muted-text/30 p-2 shadow-[2px_2px_0_0_var(--color-neutral-shadow)]"
           >
-            <PlayerHeadshot src={playerImageUrl(asset)} className="h-10 w-10" />
+            <PlayerHeadshot src={playerImageUrl(asset)} />
             <div className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-sm text-body-text">{asset.name}</span>
               <span className="truncate text-xs text-muted-text">
