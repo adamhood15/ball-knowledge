@@ -102,7 +102,9 @@ export function TradeBuilder({
             <p className="text-sm text-body-text">
               {totalSelectedCount} {totalSelectedCount === 1 ? "player" : "players"} selected
             </p>
-            <Button onClick={() => setIsProposalExpanded(true)}>View Proposal</Button>
+            <Button onClick={() => setIsProposalExpanded(true)} className="whitespace-nowrap">
+              View Proposal
+            </Button>
           </div>
         </div>
       ) : null}
