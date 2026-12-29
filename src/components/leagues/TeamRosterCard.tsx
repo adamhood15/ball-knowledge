@@ -120,7 +120,7 @@ export function TeamRosterCard({
   const positionGroups = groupRosterByPosition(players);
 
   return (
-    <div data-testid="roster-card" className="flex flex-col gap-5 bg-background p-4">
+    <div data-testid="roster-card" className="flex flex-col gap-5 bg-background">
       {projectionsUnavailable ? (
         <p
           role="alert"
