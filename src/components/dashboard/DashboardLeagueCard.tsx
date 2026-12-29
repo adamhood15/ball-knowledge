@@ -37,14 +37,11 @@ export function DashboardLeagueCard({
         <span className="truncate">{name}</span>
         <LeagueModeBadge mode={mode} />
       </Link>
-      <IconButton
-        aria-label={`Remove ${name}`}
-        disabled={isPending}
-        onClick={handleDelete}
-        className="absolute right-3 top-1/2 -translate-y-1/2"
-      >
-        <CloseIcon className="h-3.5 w-3.5" />
-      </IconButton>
+      <div className="absolute right-3 top-1/2 -translate-y-1/2">
+        <IconButton aria-label={`Remove ${name}`} disabled={isPending} onClick={handleDelete}>
+          <CloseIcon className="h-3.5 w-3.5" />
+        </IconButton>
+      </div>
     </div>
   );
 }
