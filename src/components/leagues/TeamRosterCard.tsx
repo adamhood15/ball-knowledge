@@ -1,4 +1,5 @@
-import { PlayerCard } from "@/components/leagues/PlayerCard";
+import { useId } from "react";
+import { PlayerCard, type PlayerCardSelection } from "@/components/leagues/PlayerCard";
 import { getPositionColorClasses } from "@/lib/design/positionColors";
 import { FANTASY_POSITIONS } from "@/lib/leagueSettings/lineupSlotRegistry";
 import type { PositionTier } from "@/lib/valuation/positionTiers/positionTier";
@@ -68,9 +69,18 @@ function groupRosterByPosition(players: TeamRosterPlayer[]): PositionGroup[] {
     }));
 }
 
-function PositionGroupSection({ positionGroup }: { positionGroup: PositionGroup }) {
+function PositionGroupSection({
+  positionGroup,
+  isSingleColumn,
+  selectionForPlayer,
+}: {
+  positionGroup: PositionGroup;
+  isSingleColumn: boolean;
+  selectionForPlayer?: (canonicalPlayerId: string) => PlayerCardSelection;
+}) {
   const positionColors = getPositionColorClasses(positionGroup.position);
-  const headingId = `roster-position-${positionGroup.position}`;
+  // Unique even when two rosters share a page.
+  const headingId = useId();
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
@@ -78,9 +88,13 @@ function PositionGroupSection({ positionGroup }: { positionGroup: PositionGroup 
         <span className={`font-display text-sm tracking-wider ${positionColors.text}`}>{positionGroup.position}</span>
         <span className="text-xs text-muted-text">{positionGroup.players.length}</span>
       </h3>
-      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <ul className={`grid grid-cols-1 gap-2 ${isSingleColumn ? "" : "sm:grid-cols-2"}`}>
         {positionGroup.players.map((player) => (
-          <PlayerCard key={player.canonicalPlayerId} player={player} />
+          <PlayerCard
+            key={player.canonicalPlayerId}
+            player={player}
+            selection={selectionForPlayer?.(player.canonicalPlayerId)}
+          />
         ))}
       </ul>
     </section>
@@ -92,10 +106,16 @@ export const PROJECTIONS_UNAVAILABLE_MESSAGE = "We had an issue fetching player 
 export function TeamRosterCard({
   players,
   projectionsUnavailable = false,
+  isSingleColumn = false,
+  selectionForPlayer,
 }: {
   players: TeamRosterPlayer[];
   /** Set when projections couldn't be fetched, so the user sees why values are missing. */
   projectionsUnavailable?: boolean;
+  /** For a roster that only has part of the page's width. */
+  isSingleColumn?: boolean;
+  /** Makes every card tappable, e.g. to pick players for a trade. */
+  selectionForPlayer?: (canonicalPlayerId: string) => PlayerCardSelection;
 }) {
   const positionGroups = groupRosterByPosition(players);
 
@@ -110,7 +130,12 @@ export function TeamRosterCard({
         </p>
       ) : null}
       {positionGroups.map((positionGroup) => (
-        <PositionGroupSection key={positionGroup.position} positionGroup={positionGroup} />
+        <PositionGroupSection
+          key={positionGroup.position}
+          positionGroup={positionGroup}
+          isSingleColumn={isSingleColumn}
+          selectionForPlayer={selectionForPlayer}
+        />
       ))}
     </div>
   );
