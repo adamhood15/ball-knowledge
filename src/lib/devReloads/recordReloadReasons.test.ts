@@ -153,6 +153,27 @@ describe("recordReloadReasons", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
+  it("never stops the page from loading when the browser blocks storage", () => {
+    const blockStorage = () => {
+      throw new DOMException("Access is denied", "SecurityError");
+    };
+    vi.stubGlobal("sessionStorage", { getItem: blockStorage, setItem: blockStorage, removeItem: blockStorage });
+
+    expect(() => loadPage()).not.toThrow();
+    openSocket().receive({ type: "reloadPage", data: "HMR hash mismatch" });
+    expect(() => reloadPage()).not.toThrow();
+  });
+
+  it.each(["garbage", "{}", "null", '["yesterday"]'])("still reports the reason when the saved times are %s", (savedTimes) => {
+    loadPage({ isReload: false });
+    openSocket().receive({ type: "reloadPage", data: "HMR hash mismatch" });
+    sessionStorage.setItem("dev-reload:times", savedTimes);
+    reloadPage();
+
+    expect(warn.mock.calls[0][0]).toContain("HMR hash mismatch");
+    expect(sessionStorage.getItem("dev-reload:times")).toBe(JSON.stringify([nowMs]));
+  });
+
   it("ignores other sockets and messages it can't read", () => {
     loadPage({ isReload: false });
     openSocket("wss://example.com/chat").receive({ type: "reloadPage", data: "not ours" });

@@ -32,17 +32,45 @@ function parseMessage(messageText: unknown): DevServerMessage | null {
   }
 }
 
+// This runs before the app starts, so an error here would stop the page from loading. Browsers can
+// block storage; without it, reloads just go unexplained.
+function readSaved(key: string): string | null {
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+/** Saving null removes what was saved. */
+function save(key: string, text: string | null): void {
+  try {
+    if (text === null) sessionStorage.removeItem(key);
+    else sessionStorage.setItem(key, text);
+  } catch {
+    // See readSaved.
+  }
+}
+
+function readEarlierReloadTimes(): number[] {
+  try {
+    const savedTimes: unknown = JSON.parse(readSaved(RELOAD_TIMES_KEY) ?? "[]");
+    return Array.isArray(savedTimes) ? savedTimes.filter((savedTime) => typeof savedTime === "number") : [];
+  } catch {
+    return [];
+  }
+}
+
 /** Adds this reload to the ones from the last few seconds, and returns how many there are. */
 function countRecentReloads(nowMs: number): number {
-  const earlierReloadTimes: number[] = JSON.parse(sessionStorage.getItem(RELOAD_TIMES_KEY) ?? "[]");
-  const recentReloadTimes = [...earlierReloadTimes, nowMs].filter((reloadedAt) => nowMs - reloadedAt < LOOP_WINDOW_MS);
-  sessionStorage.setItem(RELOAD_TIMES_KEY, JSON.stringify(recentReloadTimes));
+  const recentReloadTimes = [...readEarlierReloadTimes(), nowMs].filter((reloadedAt) => nowMs - reloadedAt < LOOP_WINDOW_MS);
+  save(RELOAD_TIMES_KEY, JSON.stringify(recentReloadTimes));
   return recentReloadTimes.length;
 }
 
 /** What to print about the reload that led to this page, or null if it was an ordinary refresh. */
 function describeLastReload(nowMs: number): string | null {
-  const savedReason = sessionStorage.getItem(SAVED_REASON_KEY);
+  const savedReason = readSaved(SAVED_REASON_KEY);
   const recentReloadCount = countRecentReloads(nowMs);
   const isLoop = recentReloadCount >= RELOADS_IN_A_LOOP;
   if (!savedReason && !isLoop) return null;
@@ -65,7 +93,7 @@ export function recordReloadReasons({
   warn?: (warning: string) => void;
 }): () => void {
   let unreportedReload = isReload ? describeLastReload(now()) : null;
-  sessionStorage.removeItem(SAVED_REASON_KEY);
+  save(SAVED_REASON_KEY, null);
 
   const pageVersion = (globalThis as { __nextHmrInitialVersion?: string }).__nextHmrInitialVersion;
   let serverVersion: string | undefined;
@@ -118,7 +146,7 @@ export function recordReloadReasons({
   };
   const saveReason = () => {
     if (latestReason && now() - latestReason.notedAtMs < REASON_IS_CURRENT_FOR_MS) {
-      sessionStorage.setItem(SAVED_REASON_KEY, latestReason.text);
+      save(SAVED_REASON_KEY, latestReason.text);
     }
   };
 
