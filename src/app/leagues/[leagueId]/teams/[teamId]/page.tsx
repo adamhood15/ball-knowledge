@@ -29,7 +29,7 @@ export default async function LeagueTeamDetailPage({
     notFound();
   }
 
-  const { players, projectionsUnavailable } = await attachProjectedValuesToRoster({
+  const { players, projectionsUnavailable, rankingsStatus } = await attachProjectedValuesToRoster({
     leagueId,
     prisma,
     players: rosterView.players,
@@ -51,7 +51,11 @@ export default async function LeagueTeamDetailPage({
           </ButtonLink>
         ) : null}
       </div>
-      <TeamRosterCard players={players} projectionsUnavailable={projectionsUnavailable} />
+      <TeamRosterCard
+        players={players}
+        projectionsUnavailable={projectionsUnavailable}
+        rankingsStatus={rankingsStatus}
+      />
     </PageContainer>
   );
 }

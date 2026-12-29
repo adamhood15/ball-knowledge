@@ -149,4 +149,49 @@ describe("CachedPlayerProjectionsLookup", () => {
 
     expect(getPlayersIfPopulatedSpy).toHaveBeenCalledTimes(1);
   });
+
+  describe("when the cache is down", () => {
+    const outage = async () => {
+      throw new Error("ERR max requests limit exceeded");
+    };
+
+    it("still values players, straight from the provider, and doesn't ask for the same week each time", async () => {
+      const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const inner = fakeInnerProvider();
+      const lookup = new CachedPlayerProjectionsLookup(inner, { getPlayersIfPopulated: outage, populateWeek: outage });
+
+      const firstRoster = await lookup.getProjectionsForPlayers("2026", 6, ["1", "3"]);
+      const secondRoster = await lookup.getProjectionsForPlayers("2026", 6, ["2"]);
+
+      expect(firstRoster.map((p) => p.externalPlayerId)).toEqual(["1", "3"]);
+      expect(secondRoster.map((p) => p.externalPlayerId)).toEqual(["2"]);
+      expect(inner.getWeeklyProjections).toHaveBeenCalledTimes(1);
+      expect(consoleErrorSpy).toHaveBeenCalled();
+      consoleErrorSpy.mockRestore();
+    });
+
+    it("still returns fetched projections when only storing them fails", async () => {
+      const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const lookup = new CachedPlayerProjectionsLookup(fakeInnerProvider(), { ...fakeCache(), populateWeek: outage });
+
+      expect(await lookup.getProjectionsForPlayers("2026", 6, ["1"])).toHaveLength(1);
+      expect(consoleErrorSpy).toHaveBeenCalled();
+      consoleErrorSpy.mockRestore();
+    });
+  });
+
+  it("fetches and stores a week once when several rosters need it at the same time", async () => {
+    const inner = fakeInnerProvider();
+    const cache = fakeCache();
+    const populateWeekSpy = vi.spyOn(cache, "populateWeek");
+    const lookup = new CachedPlayerProjectionsLookup(inner, cache);
+
+    await Promise.all([
+      lookup.getProjectionsForPlayers("2026", 6, ["1"]),
+      lookup.getProjectionsForPlayers("2026", 6, ["2"]),
+    ]);
+
+    expect(inner.getWeeklyProjections).toHaveBeenCalledTimes(1);
+    expect(populateWeekSpy).toHaveBeenCalledTimes(1);
+  });
 });

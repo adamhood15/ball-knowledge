@@ -21,11 +21,17 @@ const player = (overrides: Partial<TeamRosterPlayer>): TeamRosterPlayer => ({
   ...overrides,
 });
 
-const myTeam = { teamName: "Alice's Aces", players: [player({})], projectionsUnavailable: false };
+const myTeam = {
+  teamName: "Alice's Aces",
+  players: [player({})],
+  projectionsUnavailable: false,
+  rankingsStatus: "ready" as const,
+};
 const opponentTeam = {
   teamName: "Bob's Team",
   players: [player({ canonicalPlayerId: "2", name: "Josh Jacobs", position: "RB", nflTeam: "GB", positionRank: 14 })],
   projectionsUnavailable: false,
+  rankingsStatus: "ready" as const,
 };
 
 describe("TradeBuilder", () => {
@@ -43,6 +49,12 @@ describe("TradeBuilder", () => {
     render(<TradeBuilder myTeam={{ ...myTeam, projectionsUnavailable: true }} opponentTeam={opponentTeam} />);
 
     expect(screen.getByRole("alert")).toHaveTextContent(/issue fetching player projections/i);
+  });
+
+  it("says why ranks are missing", () => {
+    render(<TradeBuilder myTeam={{ ...myTeam, rankingsStatus: "building" }} opponentTeam={opponentTeam} />);
+
+    expect(screen.getByRole("status")).toHaveTextContent(/still being ranked/i);
   });
 
   it("selects and unselects a player when his card is tapped", async () => {

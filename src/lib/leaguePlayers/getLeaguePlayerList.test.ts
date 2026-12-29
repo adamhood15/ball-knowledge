@@ -1,17 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { LeagueRankingsRead } from "@/lib/leagueSync/positionRankings/readLeaguePositionRankings";
 import type { LeaguePositionRankings } from "@/lib/valuation/positionTiers/leaguePositionRankings";
 
 const getRosterProjectedValuesMock = vi.hoisted(() => vi.fn());
-const getCurrentNflWeekMock = vi.hoisted(() => vi.fn());
-const readRankingsMock = vi.hoisted(() => vi.fn<() => Promise<LeaguePositionRankings | null>>());
+const getCurrentNflStateMock = vi.hoisted(() => vi.fn());
+const readRankingsMock = vi.hoisted(() => vi.fn<() => Promise<LeagueRankingsRead>>());
 const getOrderPageMock = vi.hoisted(() => vi.fn());
 const ensurePlayersResolvableMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/valuation/getRosterProjectedValues", () => ({ getRosterProjectedValues: getRosterProjectedValuesMock }));
-vi.mock("@/lib/providers/league/sleeper/sleeperUserLookup", () => ({
-  getCurrentNflWeek: getCurrentNflWeekMock,
-  getCurrentNflSeason: vi.fn(async () => "2026"),
-}));
+vi.mock("@/lib/providers/league/sleeper/nflState", () => ({ getCurrentNflState: getCurrentNflStateMock }));
 vi.mock("@/lib/projections/CachedPlayerProjectionsLookup", () => ({ createSleeperPlayerProjectionsLookup: vi.fn() }));
 vi.mock("@/lib/leagueSync/positionRankings/readLeaguePositionRankingsForPage", () => ({
   readLeaguePositionRankingsForPage: readRankingsMock,
@@ -85,8 +83,8 @@ function loadList(tabName?: string, offset = 0) {
 describe("getLeaguePlayerList", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    getCurrentNflWeekMock.mockResolvedValue(16);
-    readRankingsMock.mockResolvedValue(RANKINGS);
+    getCurrentNflStateMock.mockResolvedValue({ season: "2026", week: 16 });
+    readRankingsMock.mockResolvedValue({ status: "ready", rankings: RANKINGS });
     getOrderPageMock.mockImplementation(
       async (_leagueId: string, _season: string, _week: number, listName: string, offset: number, limit: number) => ({
         playerIds: (ORDER_BY_LIST[listName] ?? []).slice(offset, offset + limit),
@@ -180,8 +178,14 @@ describe("getLeaguePlayerList", () => {
     expect(players.every((player) => !player.isAvailabilityKnown)).toBe(true);
   });
 
+  it("reports the list as unavailable, not still being ranked, when the rankings can't be read", async () => {
+    readRankingsMock.mockResolvedValue({ status: "unavailable", rankings: null });
+
+    expect(await loadList("LB")).toMatchObject({ status: "unavailable", players: [] });
+  });
+
   it("reports that rankings are still being built, rather than an empty list, before the league is ranked", async () => {
-    readRankingsMock.mockResolvedValue(null);
+    readRankingsMock.mockResolvedValue({ status: "building", rankings: null });
 
     const playerList = await loadList("LB");
 
@@ -191,7 +195,7 @@ describe("getLeaguePlayerList", () => {
 
   it("reports a failure, keeping the tabs, when projections can't be fetched", async () => {
     vi.spyOn(console, "error").mockImplementationOnce(() => {});
-    getCurrentNflWeekMock.mockRejectedValue(new Error("Sleeper is down"));
+    getCurrentNflStateMock.mockRejectedValue(new Error("Sleeper is down"));
 
     const playerList = await loadList("LB");
 
