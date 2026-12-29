@@ -32,6 +32,12 @@ describe("IconButton", () => {
     expect(button).toHaveClass("hover:shadow-[2px_2px_0_0_var(--color-card-border)]");
   });
 
+  it("extends its tap area past the 24px square, so it's easy to hit on a phone", () => {
+    render(<IconButton aria-label="Remove">×</IconButton>);
+
+    expect(screen.getByRole("button")).toHaveClass("relative", "h-6", "w-6", "after:absolute", "after:-inset-2.5");
+  });
+
   it("is disabled and unclickable when disabled", async () => {
     const onClick = vi.fn();
     const user = userEvent.setup();

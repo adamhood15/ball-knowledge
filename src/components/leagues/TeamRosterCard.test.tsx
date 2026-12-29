@@ -140,7 +140,7 @@ describe("TeamRosterCard", () => {
     const row = screen.getByTestId("roster-player-row");
     const colors = getPositionColorClasses("RB");
     expect(row).toHaveClass(colors.background, colors.border);
-    expect(screen.getByRole("heading", { name: /RB/ }).querySelector(`.${colors.text}`)).not.toBeNull();
+    expect(within(screen.getByRole("heading", { name: /RB/ })).getByText("RB")).toHaveClass(...colors.text.split(" "));
   });
 
   it("shows each player's NFL team abbreviation and their real bye week", () => {

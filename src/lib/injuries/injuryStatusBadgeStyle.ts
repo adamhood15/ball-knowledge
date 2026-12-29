@@ -1,5 +1,5 @@
 const SOLID_RED_CLASSES = "bg-red-600 text-white border-red-600";
-const SOLID_YELLOW_CLASSES = "bg-yellow-400 text-background border-yellow-400";
+const SOLID_YELLOW_CLASSES = "bg-yellow-400 text-black border-yellow-400";
 const NEUTRAL_CLASSES = "bg-transparent text-body-text border-muted-text/30";
 
 // Designations where the player is not expected to play at all.
