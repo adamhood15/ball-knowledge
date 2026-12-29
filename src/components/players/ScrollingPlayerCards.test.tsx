@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ScrollingPlayerCards } from "@/components/players/ScrollingPlayerCards";
 import type { ListedPlayer } from "@/lib/leaguePlayers/getLeaguePlayerList";
@@ -54,7 +54,11 @@ describe("ScrollingPlayerCards", () => {
     vi.stubGlobal("fetch", fetchMock);
     fetchMock.mockReset();
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    // Take the list down first: it may still be about to use the fake observer.
+    cleanup();
+    vi.unstubAllGlobals();
+  });
 
   it("leaves the position out of each rank when the heading already says it, but not on the All tab", () => {
     const rankedPlayer = { ...listedPlayer("1"), positionRank: 4 };
