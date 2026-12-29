@@ -2,6 +2,21 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+const BULK_PROJECTIONS_IMPORT = {
+  name: "@/lib/projections/sleeper/SleeperProjectionsProvider",
+  importNames: ["SleeperProjectionsProvider"],
+  message:
+    "SleeperProjectionsProvider returns the whole league's projections for a week, uncached. Use createSleeperPlayerProjectionsLookup() from @/lib/projections/CachedPlayerProjectionsLookup instead, which caches per-player.",
+};
+
+// Upstash bills by the command and refuses everything once the monthly plan is used up, which once
+// took every player value off the site. getRedis() keeps the app under that limit; a client made
+// anywhere else would bypass it.
+const DIRECT_REDIS_IMPORT = {
+  name: "@upstash/redis",
+  message: "Use getRedis() from @/lib/cache/redisClient instead, which enforces the app's Redis command budget.",
+};
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -26,26 +41,19 @@ const eslintConfig = defineConfig([
   // than the bulk payload — the bulk read never reaches a page render.
   {
     files: ["src/**/*.{ts,tsx}"],
-    ignores: [
+    rules: { "no-restricted-imports": ["error", { paths: [BULK_PROJECTIONS_IMPORT, DIRECT_REDIS_IMPORT] }] },
+  },
+  {
+    files: [
       "src/lib/projections/CachedPlayerProjectionsLookup.ts",
       "src/lib/projections/sleeper/SleeperProjectionsProvider.test.ts",
       "src/lib/leagueSync/positionRankings/refreshLeaguePositionRankings.ts",
     ],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          paths: [
-            {
-              name: "@/lib/projections/sleeper/SleeperProjectionsProvider",
-              importNames: ["SleeperProjectionsProvider"],
-              message:
-                "SleeperProjectionsProvider returns the whole league's projections for a week, uncached. Use createSleeperPlayerProjectionsLookup() from @/lib/projections/CachedPlayerProjectionsLookup instead, which caches per-player.",
-            },
-          ],
-        },
-      ],
-    },
+    rules: { "no-restricted-imports": ["error", { paths: [DIRECT_REDIS_IMPORT] }] },
+  },
+  {
+    files: ["src/lib/cache/redisClient.ts"],
+    rules: { "no-restricted-imports": ["error", { paths: [BULK_PROJECTIONS_IMPORT] }] },
   },
 ]);
 

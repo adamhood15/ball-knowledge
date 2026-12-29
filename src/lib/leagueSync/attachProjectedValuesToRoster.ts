@@ -2,7 +2,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import type { TeamRosterPlayer } from "@/components/leagues/TeamRosterCard";
 import { readLeaguePositionRankingsForPage } from "@/lib/leagueSync/positionRankings/readLeaguePositionRankingsForPage";
 import { valueAndRankPlayers } from "@/lib/leagueSync/valueAndRankPlayers";
-import { getCurrentNflSeason, getCurrentNflWeek } from "@/lib/providers/league/sleeper/sleeperUserLookup";
+import { getCurrentNflState } from "@/lib/providers/league/sleeper/nflState";
 
 export interface RosterWithProjectedValues {
   players: TeamRosterPlayer[];
@@ -38,7 +38,7 @@ export async function attachProjectedValuesToRoster({
     const league = await prisma.league.findUniqueOrThrow({ where: { id: leagueId } });
     const scoringSettings = (league.scoringSettings as Record<string, number> | null) ?? {};
 
-    const [currentWeek, season] = await Promise.all([getCurrentNflWeek(), getCurrentNflSeason()]);
+    const { week: currentWeek, season } = await getCurrentNflState();
 
     const valuedPlayers = await valueAndRankPlayers({
       players,
