@@ -1,3 +1,4 @@
+import { PageContainer } from "@/components/layout/PageContainer";
 import { LeaguePlayerList } from "@/components/players/LeaguePlayerList";
 import { getLeaguePlayerList } from "@/lib/leaguePlayers/getLeaguePlayerList";
 import { prisma } from "@/lib/prisma";
@@ -23,12 +24,8 @@ export default async function LeaguePlayersPage({
   });
 
   return (
-    <div className="flex flex-1 flex-col px-4 py-6">
-      {/* Read out by screen readers only; the header link already shows where you are. */}
-      <h1 className="sr-only">Players</h1>
-      <div className="mx-auto w-full max-w-3xl">
-        <LeaguePlayerList leagueId={leagueId} playerList={playerList} now={new Date()} />
-      </div>
-    </div>
+    <PageContainer name="Players">
+      <LeaguePlayerList leagueId={leagueId} playerList={playerList} now={new Date()} />
+    </PageContainer>
   );
 }
