@@ -102,16 +102,22 @@ function PositionGroupSection({
 }
 
 export const PROJECTIONS_UNAVAILABLE_MESSAGE = "We had an issue fetching player projections. Try again later.";
+export const RANKINGS_NOT_READY_MESSAGE = "Players are still being ranked for this league. Refresh in a minute.";
+
+export const RANKINGS_UNAVAILABLE_MESSAGE = "Player ranks aren't available right now. Try again later.";
 
 export function TeamRosterCard({
   players,
   projectionsUnavailable = false,
+  rankingsStatus = "ready",
   isSingleColumn = false,
   selectionForPlayer,
 }: {
   players: TeamRosterPlayer[];
   /** Set when projections couldn't be fetched, so the user sees why values are missing. */
   projectionsUnavailable?: boolean;
+  /** Values show without ranks while the league is first being ranked, or if its rankings can't be read. */
+  rankingsStatus?: "ready" | "building" | "unavailable";
   /** For a roster that only has part of the page's width. */
   isSingleColumn?: boolean;
   /** Makes every card tappable, e.g. to pick players for a trade. */
@@ -127,6 +133,14 @@ export function TeamRosterCard({
           className="rounded-none border-2 border-muted-text/30 px-3 py-2 text-sm text-body-text shadow-[2px_2px_0_0_var(--color-neutral-shadow)]"
         >
           {PROJECTIONS_UNAVAILABLE_MESSAGE}
+        </p>
+      ) : null}
+      {rankingsStatus !== "ready" && !projectionsUnavailable ? (
+        <p
+          role="status"
+          className="rounded-none border-2 border-muted-text/30 px-3 py-2 text-sm text-body-text shadow-[2px_2px_0_0_var(--color-neutral-shadow)]"
+        >
+          {rankingsStatus === "building" ? RANKINGS_NOT_READY_MESSAGE : RANKINGS_UNAVAILABLE_MESSAGE}
         </p>
       ) : null}
       {positionGroups.map((positionGroup) => (

@@ -11,6 +11,7 @@ export interface TradeTeamSide {
   teamName: string;
   players: TeamRosterPlayer[];
   projectionsUnavailable: boolean;
+  rankingsStatus: "ready" | "building" | "unavailable";
 }
 
 function TeamColumn({
@@ -28,6 +29,7 @@ function TeamColumn({
       <TeamRosterCard
         players={team.players}
         projectionsUnavailable={team.projectionsUnavailable}
+        rankingsStatus={team.rankingsStatus}
         isSingleColumn
         selectionForPlayer={(playerId) => ({
           isSelected: selectedIds.has(playerId),

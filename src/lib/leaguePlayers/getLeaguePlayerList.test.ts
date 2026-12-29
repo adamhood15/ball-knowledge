@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { LeagueRankingsRead } from "@/lib/leagueSync/positionRankings/readLeaguePositionRankings";
 import type { LeaguePositionRankings } from "@/lib/valuation/positionTiers/leaguePositionRankings";
 
 const getRosterProjectedValuesMock = vi.hoisted(() => vi.fn());
 const getCurrentNflStateMock = vi.hoisted(() => vi.fn());
-const readRankingsMock = vi.hoisted(() => vi.fn<() => Promise<LeaguePositionRankings | null>>());
+const readRankingsMock = vi.hoisted(() => vi.fn<() => Promise<LeagueRankingsRead>>());
 const getOrderPageMock = vi.hoisted(() => vi.fn());
 const ensurePlayersResolvableMock = vi.hoisted(() => vi.fn());
 
@@ -83,7 +84,7 @@ describe("getLeaguePlayerList", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getCurrentNflStateMock.mockResolvedValue({ season: "2026", week: 16 });
-    readRankingsMock.mockResolvedValue(RANKINGS);
+    readRankingsMock.mockResolvedValue({ status: "ready", rankings: RANKINGS });
     getOrderPageMock.mockImplementation(
       async (_leagueId: string, _season: string, _week: number, listName: string, offset: number, limit: number) => ({
         playerIds: (ORDER_BY_LIST[listName] ?? []).slice(offset, offset + limit),
@@ -177,8 +178,14 @@ describe("getLeaguePlayerList", () => {
     expect(players.every((player) => !player.isAvailabilityKnown)).toBe(true);
   });
 
+  it("reports the list as unavailable, not still being ranked, when the rankings can't be read", async () => {
+    readRankingsMock.mockResolvedValue({ status: "unavailable", rankings: null });
+
+    expect(await loadList("LB")).toMatchObject({ status: "unavailable", players: [] });
+  });
+
   it("reports that rankings are still being built, rather than an empty list, before the league is ranked", async () => {
-    readRankingsMock.mockResolvedValue(null);
+    readRankingsMock.mockResolvedValue({ status: "building", rankings: null });
 
     const playerList = await loadList("LB");
 

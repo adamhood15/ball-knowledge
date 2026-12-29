@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { TeamRosterPlayer } from "@/components/leagues/TeamRosterCard";
 import { readLeaguePositionRankingsForPage } from "@/lib/leagueSync/positionRankings/readLeaguePositionRankingsForPage";
+import type { LeagueRankingsRead } from "@/lib/leagueSync/positionRankings/readLeaguePositionRankings";
 import { valueAndRankPlayers } from "@/lib/leagueSync/valueAndRankPlayers";
 import { getCurrentNflState } from "@/lib/providers/league/sleeper/nflState";
 
@@ -10,6 +11,8 @@ export interface RosterWithProjectedValues {
    * unreachable) — distinct from a player simply having no projection, so the page can tell the
    * user something went wrong instead of silently showing a roster with no values. */
   projectionsUnavailable: boolean;
+  /** Why players may have values but no ranks. */
+  rankingsStatus: LeagueRankingsRead["status"];
 }
 
 /**
@@ -40,17 +43,19 @@ export async function attachProjectedValuesToRoster({
 
     const { week: currentWeek, season } = await getCurrentNflState();
 
+    // Never throws: ranks and tier colors are an enhancement, not something to fail the page over.
+    const pendingRankings = readLeaguePositionRankingsForPage({ leagueId, season, currentWeek });
     const valuedPlayers = await valueAndRankPlayers({
       players,
       scoringSettings,
       season,
       currentWeek,
-      // Never throws: tier colors are an enhancement, not something to fail the page over.
-      rankings: readLeaguePositionRankingsForPage({ leagueId, season, currentWeek }),
+      rankings: pendingRankings.then(({ rankings }) => rankings),
     });
-    return { players: valuedPlayers, projectionsUnavailable: false };
+    const { status: rankingsStatus } = await pendingRankings;
+    return { players: valuedPlayers, projectionsUnavailable: false, rankingsStatus };
   } catch (error) {
     console.error("Failed to fetch roster projected values, showing the roster without them:", error);
-    return { players, projectionsUnavailable: true };
+    return { players, projectionsUnavailable: true, rankingsStatus: "unavailable" };
   }
 }

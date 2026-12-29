@@ -36,6 +36,33 @@ describe("TeamRosterCard", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  it("explains missing ranks: still being built, or unavailable", () => {
+    const players = [player({ canonicalPlayerId: "100", projectedValue: 60, projectedPointsPerWeek: 20 })];
+    const { rerender } = render(<TeamRosterCard players={players} rankingsStatus="building" />);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Players are still being ranked for this league. Refresh in a minute.",
+    );
+
+    rerender(<TeamRosterCard players={players} rankingsStatus="unavailable" />);
+    expect(screen.getByRole("status")).toHaveTextContent("Player ranks aren't available right now. Try again later.");
+
+    rerender(<TeamRosterCard players={players} rankingsStatus="ready" />);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("shows only the projections error when both are missing", () => {
+    render(
+      <TeamRosterCard
+        players={[player({ canonicalPlayerId: "100" })]}
+        projectionsUnavailable
+        rankingsStatus="unavailable"
+      />,
+    );
+
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
   it("groups players under a heading per position, in QB, RB, WR, TE, K, DEF order", () => {
     render(
       <TeamRosterCard

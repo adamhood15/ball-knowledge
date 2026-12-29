@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { TeamRosterPlayer } from "@/components/leagues/TeamRosterCard";
-import type { LeaguePositionRankings } from "@/lib/valuation/positionTiers/leaguePositionRankings";
+import type { LeagueRankingsRead } from "@/lib/leagueSync/positionRankings/readLeaguePositionRankings";
 
 const getRosterProjectedValuesMock = vi.hoisted(() => vi.fn());
 const getCurrentNflStateMock = vi.hoisted(() => vi.fn());
@@ -17,7 +17,7 @@ vi.mock("@/lib/projections/CachedPlayerProjectionsLookup", () => ({
   createSleeperPlayerProjectionsLookup: vi.fn(),
 }));
 const readLeaguePositionRankingsForPageMock = vi.hoisted(() =>
-  vi.fn<() => Promise<LeaguePositionRankings | null>>(async () => null),
+  vi.fn<() => Promise<LeagueRankingsRead>>(async () => ({ status: "building", rankings: null })),
 );
 vi.mock("@/lib/leagueSync/positionRankings/readLeaguePositionRankingsForPage", () => ({
   readLeaguePositionRankingsForPage: readLeaguePositionRankingsForPageMock,
@@ -136,13 +136,16 @@ describe("attachProjectedValuesToRoster", () => {
         ]),
       );
       readLeaguePositionRankingsForPageMock.mockResolvedValue({
-        rankingListBySlot: {
-          QB: {
-            leagueStarterCount: 12,
-            rankedPlayers: Array.from({ length: 24 }, (_, rankIndex) => ({
-              playerId: rankIndex === 0 ? "qb-elite" : `other-qb-${rankIndex}`,
-              projectedPointsPerWeek: 25 - rankIndex * 0.5,
-            })),
+        status: "ready",
+        rankings: {
+          rankingListBySlot: {
+            QB: {
+              leagueStarterCount: 12,
+              rankedPlayers: Array.from({ length: 24 }, (_, rankIndex) => ({
+                playerId: rankIndex === 0 ? "qb-elite" : `other-qb-${rankIndex}`,
+                projectedPointsPerWeek: 25 - rankIndex * 0.5,
+              })),
+            },
           },
         },
       });
@@ -171,7 +174,7 @@ describe("attachProjectedValuesToRoster", () => {
       getRosterProjectedValuesMock.mockResolvedValue(
         new Map([["1", { projectedValue: 75, projectedPointsPerWeek: 25 }]]),
       );
-      readLeaguePositionRankingsForPageMock.mockResolvedValue(null);
+      readLeaguePositionRankingsForPageMock.mockResolvedValue({ status: "building", rankings: null });
 
       const result = await attachProjectedValuesToRoster({
         leagueId: "league-1",
@@ -180,6 +183,7 @@ describe("attachProjectedValuesToRoster", () => {
       });
 
       expect(result.players[0]).toMatchObject({ projectedValue: 75, positionRank: null, positionTier: null });
+      expect(result.rankingsStatus).toBe("building");
       expect(result.projectionsUnavailable).toBe(false);
     });
   });

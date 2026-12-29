@@ -41,7 +41,7 @@ export default async function MyTeamPage({ params }: { params: Promise<{ leagueI
   }
 
   const rosterView = await getTeamRosterView({ prisma, teamId: myTeam.id });
-  const { players, projectionsUnavailable } = await attachProjectedValuesToRoster({
+  const { players, projectionsUnavailable, rankingsStatus } = await attachProjectedValuesToRoster({
     leagueId,
     prisma,
     players: rosterView!.players,
@@ -50,7 +50,11 @@ export default async function MyTeamPage({ params }: { params: Promise<{ leagueI
   return (
     <PageContainer name="My team">
       <TeamCard teamName={rosterView!.teamName} avatarUrl={rosterView!.avatarUrl} variant="row" isSelected />
-      <TeamRosterCard players={players} projectionsUnavailable={projectionsUnavailable} />
+      <TeamRosterCard
+        players={players}
+        projectionsUnavailable={projectionsUnavailable}
+        rankingsStatus={rankingsStatus}
+      />
     </PageContainer>
   );
 }
