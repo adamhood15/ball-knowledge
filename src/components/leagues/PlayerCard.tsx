@@ -89,17 +89,25 @@ function ProjectedValueBadge({
   );
 }
 
+/** Makes a card tappable, e.g. to add the player to a trade. */
+export interface PlayerCardSelection {
+  isSelected: boolean;
+  onToggle: () => void;
+}
+
 /** One player: rank, photo, name, injury, team and bye, then his value badge. Rendered inside a list. */
 export function PlayerCard({
   player,
   availability,
   showRankingGroup = true,
+  selection,
 }: {
   player: TeamRosterPlayer;
   /** Who has him in this league, or that he's available. Left out on a team's own roster. */
   availability?: string;
   /** Off when a heading above the list already names what everyone in it is ranked at. */
   showRankingGroup?: boolean;
+  selection?: PlayerCardSelection;
 }) {
   const displayName = player.name ?? `Unknown player (${player.canonicalPlayerId})`;
   const positionColors = getPositionColorClasses(player.position);
@@ -112,13 +120,13 @@ export function PlayerCard({
     .filter(Boolean)
     .join(" · ");
 
-  return (
-    <li
-      data-testid="roster-player-row"
-      className={`flex items-center gap-2 rounded-none border-2 px-2 py-1.5 shadow-[2px_2px_0_0_var(--color-neutral-shadow)] ${positionColors.background} ${positionColors.border}`}
-    >
+  const cardClasses = `flex items-center gap-2 rounded-none border-2 px-2 py-1.5 ${positionColors.background}`;
+  const restingClasses = `shadow-[2px_2px_0_0_var(--color-neutral-shadow)] ${positionColors.border}`;
+
+  const cardContent = (
+    <>
       <PlayerRank player={player} showRankingGroup={showRankingGroup} />
-      <PlayerHeadshot src={playerImageUrl(player)} className="h-10! w-10!" />
+      <PlayerHeadshot src={playerImageUrl(player)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="truncate text-sm text-body-text" data-testid="roster-player-name">
@@ -142,6 +150,32 @@ export function PlayerCard({
           projectedPointsPerWeek={player.projectedPointsPerWeek}
         />
       ) : null}
+    </>
+  );
+
+  if (!selection) {
+    return (
+      <li data-testid="roster-player-row" className={`${cardClasses} ${restingClasses}`}>
+        {cardContent}
+      </li>
+    );
+  }
+
+  return (
+    <li data-testid="roster-player-row">
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={selection.isSelected}
+        onClick={selection.onToggle}
+        className={`w-full text-left transition-all duration-150 ${cardClasses} ${
+          selection.isSelected
+            ? "border-card-border shadow-[3px_3px_0_0_var(--color-card-border)]"
+            : `${restingClasses} ${positionColors.hoverShadow}`
+        }`}
+      >
+        {cardContent}
+      </button>
     </li>
   );
 }

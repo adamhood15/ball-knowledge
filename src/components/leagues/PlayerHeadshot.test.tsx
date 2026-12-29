@@ -12,6 +12,12 @@ describe("PlayerHeadshot", () => {
     );
   });
 
+  it("is the same size everywhere", () => {
+    render(<PlayerHeadshot src="https://sleepercdn.com/content/nfl/players/thumb/4137.jpg" />);
+
+    expect(screen.getByTestId("player-headshot-image")).toHaveClass("h-10", "w-10");
+  });
+
   it("falls back to a placeholder box when the image fails to load", () => {
     render(<PlayerHeadshot src="https://sleepercdn.com/content/nfl/players/thumb/nonexistent.jpg" />);
 
