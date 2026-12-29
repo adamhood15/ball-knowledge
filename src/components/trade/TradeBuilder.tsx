@@ -1,21 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { PlayerSelectCard } from "@/components/trade/PlayerSelectCard";
 import { CloseIcon } from "@/components/icons/CloseIcon";
+import { BELOW_APP_HEADER } from "@/components/layout/appHeaderHeight";
+import { TeamRosterCard, type TeamRosterPlayer } from "@/components/leagues/TeamRosterCard";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 
-export interface TradeablePlayer {
-  canonicalPlayerId: string;
-  name: string | null;
-  position: string | null;
-  nflTeam: string | null;
-}
-
 export interface TradeTeamSide {
   teamName: string;
-  players: TradeablePlayer[];
+  players: TeamRosterPlayer[];
+  projectionsUnavailable: boolean;
+  rankingsStatus: "ready" | "building" | "unavailable";
 }
 
 function TeamColumn({
@@ -28,20 +24,31 @@ function TeamColumn({
   onToggle: (playerId: string) => void;
 }) {
   return (
-    <div className="flex flex-col gap-3">
+    <section className="flex flex-col gap-3">
       <h2 className="font-display text-lg text-body-text">{team.teamName}</h2>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {team.players.map((player) => (
-          <PlayerSelectCard
-            key={player.canonicalPlayerId}
-            playerName={player.name ?? `Unknown player (${player.canonicalPlayerId})`}
-            position={player.position}
-            nflTeam={player.nflTeam}
-            isSelected={selectedIds.has(player.canonicalPlayerId)}
-            onToggle={() => onToggle(player.canonicalPlayerId)}
-          />
-        ))}
-      </div>
+      <TeamRosterCard
+        players={team.players}
+        projectionsUnavailable={team.projectionsUnavailable}
+        rankingsStatus={team.rankingsStatus}
+        isSingleColumn
+        selectionForPlayer={(playerId) => ({
+          isSelected: selectedIds.has(playerId),
+          onToggle: () => onToggle(playerId),
+        })}
+      />
+    </section>
+  );
+}
+
+function ProposalSide({ label, players }: { label: string; players: TeamRosterPlayer[] }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="text-sm text-muted-text">{label}</h3>
+      {players.map((player) => (
+        <p key={player.canonicalPlayerId} className="text-body-text">
+          {player.name ?? `Unknown player (${player.canonicalPlayerId})`}
+        </p>
+      ))}
     </div>
   );
 }
@@ -73,8 +80,8 @@ export function TradeBuilder({
   );
 
   return (
-    <div className="flex flex-1 flex-col gap-8 px-4 py-10 pb-28">
-      <div className="mx-auto grid w-full max-w-4xl grid-cols-1 gap-8 md:grid-cols-2">
+    <div className="flex flex-1 flex-col px-4 pt-6 pb-28">
+      <div className="mx-auto grid w-full max-w-3xl grid-cols-1 gap-8 md:grid-cols-2">
         <TeamColumn
           team={myTeam}
           selectedIds={selectedMyPlayerIds}
@@ -87,47 +94,42 @@ export function TradeBuilder({
         />
       </div>
 
-      {totalSelectedCount > 0 ? (
+      {totalSelectedCount > 0 && !isProposalExpanded ? (
+        // Sits above the bottom navigation and its raised Trade button.
         <div
-          className={[
-            "fixed inset-x-0 bottom-0 border-t-2 border-muted-text/30 bg-background transition-all duration-200",
-            isProposalExpanded ? "top-16" : "",
-          ].join(" ")}
+          data-testid="trade-selection-bar"
+          className="pointer-events-none fixed inset-x-0 bottom-24 z-20 flex justify-center px-4"
         >
-          {isProposalExpanded ? (
-            <div data-testid="trade-proposal-panel" className="flex h-full flex-col gap-6 overflow-y-auto p-6">
-              <div className="mx-auto flex w-full max-w-4xl items-center justify-between">
-                <h2 className="font-display text-xl text-body-text">Trade Proposal</h2>
-                <IconButton aria-label="Close" onClick={() => setIsProposalExpanded(false)}>
-                  <CloseIcon className="h-3.5 w-3.5" />
-                </IconButton>
-              </div>
-              <div className="mx-auto grid w-full max-w-4xl grid-cols-1 gap-8 md:grid-cols-2">
-                <div className="flex flex-col gap-2">
-                  <h3 className="text-sm text-muted-text">You give</h3>
-                  {selectedMyPlayers.map((player) => (
-                    <p key={player.canonicalPlayerId} className="text-body-text">
-                      {player.name}
-                    </p>
-                  ))}
-                </div>
-                <div className="flex flex-col gap-2">
-                  <h3 className="text-sm text-muted-text">You get</h3>
-                  {selectedOpponentPlayers.map((player) => (
-                    <p key={player.canonicalPlayerId} className="text-body-text">
-                      {player.name}
-                    </p>
-                  ))}
-                </div>
-              </div>
-              <Button className="mx-auto">Analyze Trade</Button>
+          <div className="pointer-events-auto flex w-full max-w-md items-center justify-between gap-3 rounded-none border-2 border-card-border bg-background px-3 py-2 shadow-[4px_4px_0_0_var(--color-card-border)]">
+            <p className="text-sm text-body-text">
+              {totalSelectedCount} {totalSelectedCount === 1 ? "player" : "players"} selected
+            </p>
+            <Button onClick={() => setIsProposalExpanded(true)} className="whitespace-nowrap">
+              View Proposal
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      {totalSelectedCount > 0 && isProposalExpanded ? (
+        // Fills the space between the app header and the bottom navigation, which stay usable.
+        <div
+          data-testid="trade-proposal-panel"
+          className={`fixed inset-x-0 bottom-0 z-[5] overflow-y-auto bg-background px-4 pt-6 pb-28 ${BELOW_APP_HEADER}`}
+        >
+          <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-2xl text-body-text">Trade Proposal</h2>
+              <IconButton aria-label="Close" onClick={() => setIsProposalExpanded(false)}>
+                <CloseIcon className="h-3.5 w-3.5" />
+              </IconButton>
             </div>
-          ) : (
-            <div className="mx-auto flex w-full max-w-4xl items-center justify-between p-4">
-              <p className="text-sm text-muted-text">{totalSelectedCount} player(s) selected</p>
-              <Button onClick={() => setIsProposalExpanded(true)}>View Proposal</Button>
+            <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+              <ProposalSide label="You give" players={selectedMyPlayers} />
+              <ProposalSide label="You get" players={selectedOpponentPlayers} />
             </div>
-          )}
+            <Button className="mx-auto">Analyze Trade</Button>
+          </div>
         </div>
       ) : null}
     </div>
