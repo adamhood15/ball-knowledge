@@ -1,4 +1,4 @@
-import { Redis } from "@upstash/redis";
+import { getRedis } from "@/lib/cache/redisClient";
 import type { LeaguePositionRankings } from "@/lib/valuation/positionTiers/leaguePositionRankings";
 
 export interface CachedLeaguePositionRankings {
@@ -41,7 +41,7 @@ function refreshLockKey(leagueId: string, season: string, week: number): string 
 }
 
 export function createUpstashLeaguePositionRankingsCache(): LeaguePositionRankingsCache {
-  const redis = Redis.fromEnv();
+  const redis = getRedis();
 
   return {
     async get(leagueId, season, week) {
